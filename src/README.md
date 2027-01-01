@@ -84,6 +84,8 @@ docker compose -f docker/compose.test.yaml down
 
 ## CI（自動の確認）
 
+ブランチの作り方からマージまでの手順は、[ブランチ運用ガイド](../doc/07_manuals/02_branch_guide.md)を参照してください。
+
 PRを作成したときと、PRのブランチにpushしたときに、GitHub Actionsが自動で `mvnw verify`（書式の確認、テスト、ビルド）を実行します。`develop` と `main` に反映されたときも実行します。設定は [ci.yml](../.github/workflows/ci.yml) にあります。
 
 - 結果は、PRの下のほうに表示されます。失敗したら「Details」を開くと、どこで失敗したか分かります。
