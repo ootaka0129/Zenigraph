@@ -1,0 +1,54 @@
+name: 機能の変更・修正
+description: 既存の機能の変更や不具合の修正に使用
+title: "[変更・修正] "
+body:
+  - type: markdown
+    attributes:
+      value: このIssueは公開されます。実際の家計データや個人情報は書かないでください。
+  - type: dropdown
+    id: type
+    attributes:
+      label: 種別
+      options:
+        - 機能の変更
+        - 不具合の修正
+    validations:
+      required: true
+  - type: input
+    id: target
+    attributes:
+      label: 対象の機能
+      description: どの機能・画面か
+    validations:
+      required: true
+  - type: textarea
+    id: current
+    attributes:
+      label: 現在の動作
+      description: 不具合の場合は再現手順も記載
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 変更後の動作
+      description: どうなってほしいか
+    validations:
+      required: true
+  - type: textarea
+    id: reason
+    attributes:
+      label: 変更の理由
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: 完了条件
+      description: 何ができたら完了とするか
+      placeholder: "- [ ] "
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: 補足
+      description: 影響範囲、関連するIssueやドキュメントなど

@@ -1,0 +1,31 @@
+# Claude Code の設定
+
+[← トップに戻る](../README.md)
+
+| ファイル | 用途 | Git管理 |
+|---|---|---|
+| [settings.json](settings.json) | プロジェクト共通の設定 | する |
+| [agents/code-reviewer.md](agents/code-reviewer.md) | コードレビュー用のエージェント | する |
+| `settings.local.json` | 個人用の設定（必要な人だけ作成） | しない |
+
+Claudeへの作業ルールは [CLAUDE.md](../CLAUDE.md) に書きます。
+
+## 共通設定の内容
+
+- `git push` の前に確認を求める
+- すべての階層で、`.env`、`.env.local`、`.env.*.local` と、環境別の `.env.development`、`.env.test`、`.env.staging`、`.env.production` の読み取りを禁止する（`.env.example` は読み取り可）
+
+## レビューエージェントの使い方
+
+Claude Codeで次のように依頼します。
+
+- 「code-reviewer で今のブランチをレビューして」
+- 「code-reviewer で PR #1 をレビューして」
+
+[コードレビューガイド](../doc/07_manuals/code_review_guide.md)に沿って指摘だけを行い、コードは変更しません。最終判断は人が行います。
+
+`agents/` の中のmdファイルはエージェントの定義として読み込まれるため、`README.md` は置かず、説明はこのファイルに書きます。
+
+## 必要になったら追加するフォルダ
+
+- `skills/`: 繰り返し使う作業手順
