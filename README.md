@@ -32,7 +32,7 @@
 
 Java 21とDocker Desktopを使います。VS Codeでこのフォルダを開き、`Ctrl + Shift + B` を押すと起動します。起動したら <http://localhost:8080> を開きます。
 
-新しいPCで準備する手順は、[環境構築ガイド](doc/07_manuals/03_setup_guide.md)をご覧ください。コマンドでの起動やテストの方法は、[ソースコードの説明](src/README.md)をご覧ください。
+家計簿として、いつ何をすればいいかは、[家計簿の運用ガイド](doc/07_manuals/04_operation_guide.md)をご覧ください。新しいPCで準備する手順は、[環境構築ガイド](doc/07_manuals/03_setup_guide.md)をご覧ください。コマンドでの起動やテストの方法は、[ソースコードの説明](src/README.md)をご覧ください。
 
 ## 技術スタック
 
@@ -65,8 +65,6 @@ Java 21とDocker Desktopを使います。VS Codeでこのフォルダを開き�
 </pre>
 
 ## 開発の進め方
-
-Claude Codeに開発を頼むときに、いつ何をすればいいかは、[作業の進め方ガイド](doc/07_manuals/04_workflow_guide.md)をご覧ください。
 
 1. [Issue](https://github.com/ootaka0129/Zenigraph/issues)を登録し、`develop` から `feature/〇〇` などのブランチを作る
 2. 変更して、`develop` へのPRを作る。書式の確認、テスト、ビルドが自動で実行される
