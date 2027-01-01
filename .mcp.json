@@ -1,0 +1,19 @@
+{
+  "mcpServers": {
+    "zenigraph-test-db": {
+      "command": "docker",
+      "args": [
+        "run",
+        "--rm",
+        "-i",
+        "--mount",
+        "type=bind,source=./docker/dbhub.toml,target=/app/dbhub.toml,readonly",
+        "bytebase/dbhub:2.9.0@sha256:499a621f816a5aa97a2fdb1047588ddfd8427fc330a004c935a4f203c82099e1",
+        "--transport",
+        "stdio",
+        "--config",
+        "/app/dbhub.toml"
+      ]
+    }
+  }
+}
