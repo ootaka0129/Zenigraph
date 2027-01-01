@@ -22,6 +22,7 @@ class InputTextTest {
         "注文1234567 電話7654321, false",
         "会員 12345678901234 様, true",
         "1234\u00A05678\u00A09012\u202F34, true",
+        "1234ー5678ー9012ー34, true",
     })
     void 十四桁以上続く数字を見つける(String text, boolean expected) {
         assertThat(InputText.hasLongNumber(text)).isEqualTo(expected);
