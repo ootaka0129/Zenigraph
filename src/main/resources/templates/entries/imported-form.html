@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org"
+    th:replace="~{fragments/layout :: page('entry.form.editTitle', 'entries', ~{::main}, ~{})}">
+<body>
+<main>
+    <form class="card form" method="post" novalidate th:action="@{/entries/{id}/imported(id=${entry.id})}"
+        th:object="${importedEntryForm}" th:with="fields=${importedEntryForm}">
+        <h1 th:text="#{entry.form.editTitle}">明細の編集</h1>
+        <p class="note" th:text="#{entry.form.importedNotice}"></p>
+        <th:block th:replace="~{fragments/entry-fields :: listFilter}"></th:block>
+
+        <table>
+            <tr><th th:text="#{entry.source.label}">入力元</th><td th:text="${entry.sourceName}"></td></tr>
+            <tr><th th:text="#{entry.usedOn.label}">利用日</th><td th:text="${#temporals.format(entry.usedOn, 'yyyy/MM/dd')}"></td></tr>
+            <tr><th th:text="#{entry.paidOn.label}">支払日</th><td th:text="${#temporals.format(entry.paidOn, 'yyyy/MM/dd')}"></td></tr>
+            <tr><th th:text="#{entry.shopName.label}">店名</th><td th:text="${entry.shopName}"></td></tr>
+            <tr><th th:text="#{entry.amount.label}">金額</th><td th:text="#{common.yen(${entry.amount})}"></td></tr>
+        </table>
+
+        <div class="field">
+            <b><span th:text="#{entry.categoryId.label}">カテゴリ</span><span class="req" th:text="#{common.required}">必須</span></b>
+            <div class="chips" role="radiogroup" th:aria-label="#{entry.categoryId.label}"
+                th:aria-invalid="${#fields.hasErrors('categoryId')} ? 'true'"
+                th:aria-describedby="${#fields.hasErrors('categoryId')} ? 'categoryId-error'">
+                <th:block th:replace="~{fragments/entry-fields :: categories(${categories})}"></th:block>
+            </div>
+            <span th:replace="~{fragments/layout :: fieldError('categoryId')}"></span>
+        </div>
+        <div th:replace="~{fragments/entry-fields :: note(false)}"></div>
+
+        <div class="field inline">
+            <button class="btn" th:text="#{entry.form.save}">保存する</button>
+            <a th:href="@{${backUrl}}" th:text="#{common.backToList}">一覧に戻る</a>
+        </div>
+    </form>
+</main>
+</body>
+</html>

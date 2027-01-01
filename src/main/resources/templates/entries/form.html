@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org"
+    th:replace="~{fragments/layout :: page(${entry == null ? 'entry.form.newTitle' : 'entry.form.editTitle'}, 'entries', ~{::main}, ~{::script})}">
+<head>
+    <script defer th:src="@{/js/entry-form.js}"></script>
+</head>
+<body>
+<main>
+    <form class="card form" id="entry-form" method="post" novalidate th:action="@{${action}}" th:object="${entryForm}"
+        th:with="fields=${entryForm}, duplicated=${sameEntries != null and !sameEntries.empty}">
+        <h1 th:text="${entry == null} ? #{entry.form.newTitle} : #{entry.form.editTitle}">明細の手入力</h1>
+        <p class="note" th:text="#{entry.form.notice}"></p>
+        <th:block th:replace="~{fragments/entry-fields :: listFilter}"></th:block>
+
+        <div class="field">
+            <span class="seg" role="radiogroup" th:aria-label="#{entry.entryType.label}"
+                th:aria-invalid="${#fields.hasErrors('entryType')} ? 'true'"
+                th:aria-describedby="${#fields.hasErrors('entryType')} ? 'entryType-error'">
+                <label th:each="type : ${entryTypes}">
+                    <input type="radio" th:field="*{entryType}" th:value="${type}">
+                    <span th:text="#{'entry.entryType.' + ${type}}"></span>
+                </label>
+            </span>
+            <span th:replace="~{fragments/layout :: fieldError('entryType')}"></span>
+        </div>
+
+        <div class="two">
+            <div class="field">
+                <b><label for="usedOn" th:text="#{entry.usedOn.formLabel}">日付</label><span class="req" th:text="#{common.required}">必須</span></b>
+                <input class="t" type="date" th:field="*{usedOn}" th:min="${minDate}" th:max="${maxDate}"
+                    th:aria-invalid="${#fields.hasErrors('usedOn')} ? 'true'"
+                    th:aria-describedby="${#fields.hasErrors('usedOn')} ? 'usedOn-error'">
+                <span th:replace="~{fragments/layout :: fieldError('usedOn')}"></span>
+            </div>
+            <div class="field">
+                <b><label for="amount" th:text="#{entry.amount.formLabel}">金額（円）</label><span class="req" th:text="#{common.required}">必須</span></b>
+                <input class="t num" type="number" min="1" inputmode="numeric" th:field="*{amount}"
+                    th:aria-invalid="${#fields.hasErrors('amount')} ? 'true'"
+                    th:aria-describedby="${#fields.hasErrors('amount')} ? 'amount-error'">
+                <span th:replace="~{fragments/layout :: fieldError('amount')}"></span>
+            </div>
+        </div>
+
+        <div class="field">
+            <b><label for="shopName" id="shop-label" th:text="#{entry.shopName.label}"
+                th:data-expense="#{entry.shopName.label}" th:data-income="#{entry.shopName.incomeLabel}">店名</label></b>
+            <div class="combo">
+                <input class="t" type="text" maxlength="200" autocomplete="off" th:field="*{shopName}"
+                    role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="shop-options"
+                    th:aria-invalid="${#fields.hasErrors('shopName')} ? 'true'"
+                    th:aria-describedby="${#fields.hasErrors('shopName')} ? 'shopName-error'">
+                <ul id="shop-options" role="listbox" th:aria-label="#{entry.shopName.options}" hidden></ul>
+            </div>
+            <span th:replace="~{fragments/layout :: fieldError('shopName')}"></span>
+        </div>
+
+        <div class="field" id="payment-method">
+            <b><span th:text="#{entry.paymentMethod.label}">支払方法</span><span class="req" th:text="#{common.required}">必須</span></b>
+            <span class="seg" role="radiogroup" th:aria-label="#{entry.paymentMethod.label}"
+                th:aria-invalid="${#fields.hasErrors('paymentMethod')} ? 'true'"
+                th:aria-describedby="${#fields.hasErrors('paymentMethod')} ? 'paymentMethod-error'">
+                <label th:each="method : ${paymentMethods}">
+                    <input type="radio" th:field="*{paymentMethod}" th:value="${method}">
+                    <span th:text="#{'entry.paymentMethod.' + ${method}}"></span>
+                </label>
+            </span>
+            <span th:replace="~{fragments/layout :: fieldError('paymentMethod')}"></span>
+        </div>
+
+        <div class="field">
+            <b><span th:text="#{entry.categoryId.label}">カテゴリ</span><span class="req" th:text="#{common.required}">必須</span></b>
+            <div role="radiogroup" th:aria-label="#{entry.categoryId.label}"
+                th:aria-invalid="${#fields.hasErrors('categoryId')} ? 'true'"
+                th:aria-describedby="${#fields.hasErrors('categoryId')} ? 'categoryId-error'">
+                <div class="chips" th:each="group : ${categories}" th:data-type="${group.key}">
+                    <noscript><b th:text="#{'entry.entryType.' + ${group.key}}"></b></noscript>
+                    <th:block th:replace="~{fragments/entry-fields :: categories(${group.value})}"></th:block>
+                </div>
+            </div>
+            <span th:replace="~{fragments/layout :: fieldError('categoryId')}"></span>
+        </div>
+
+        <div class="warn" id="same-entries" role="alert" th:if="${duplicated}">
+            <span th:text="#{entry.form.same}"></span>
+            <div th:each="same : ${sameEntries}">
+                <b th:text="${#temporals.format(same.usedOn, 'yyyy/MM/dd')}
+                    + '　' + #{common.yen(${same.amount})}
+                    + '　' + ${same.shopName ?: ''}
+                    + '（' + ${same.manual ? #messages.msg('entry.source.manual') : same.sourceName} + '）'"></b>
+                <span class="memo" th:text="#{entry.form.sameNote(${same.note ?: #messages.msg('entry.note.none')})}"></span>
+            </div>
+        </div>
+        <div th:replace="~{fragments/entry-fields :: note(${duplicated})}"></div>
+
+        <div class="field inline">
+            <button class="btn" th:text="${entry == null} ? #{entry.form.create} : #{entry.form.save}">登録する</button>
+            <a th:href="@{${backUrl}}" th:text="#{common.backToList}">一覧に戻る</a>
+        </div>
+    </form>
+</main>
+</body>
+</html>

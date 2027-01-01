@@ -1,0 +1,8 @@
+<!DOCTYPE html>
+<!--/* 長い画面を作る途中で失敗させる。テスト専用 */-->
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<p th:each="i : ${#numbers.sequence(1, 5000)}">作りかけの画面</p>
+<p th:text="${failing.value()}"></p>
+</body>
+</html>

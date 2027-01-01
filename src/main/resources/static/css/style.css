@@ -1,13 +1,648 @@
+/* 暗い背景に半透明のカードを重ね、緑をアクセントにする（K-04）。
+   外部と通信しないように、フォントはPCにあるものだけを使う */
+* {
+    box-sizing: border-box;
+}
+
+[hidden] {
+    display: none!important;
+}
+
+:root {
+    color-scheme: dark;
+    accent-color: #22c55e;
+    --ac: #22c55e;
+    --on-ac: #0a0a0b;
+    --soft: rgba(34, 197, 94, .13);
+    --bg: #0a0a0b;
+    --ink: #fafafa;
+    --sub: #a1a1aa;
+    --line: rgba(255, 255, 255, .12);
+    --field: rgba(255, 255, 255, .05);
+    --field-line: #71717a;
+    --hover: rgba(255, 255, 255, .07);
+    --panel: #16161a;
+    --ng: #f87171;
+    --warn: #fbbf24;
+}
+
+* {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, .2) transparent;
+}
+
+/* 背景の光と波。飾りなので操作の邪魔をしない */
+.backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.orb {
+    position: absolute;
+    width: 600px;
+    height: 600px;
+    border-radius: 50%;
+    filter: blur(110px);
+    opacity: .2;
+    animation: breathe 10s ease-in-out infinite alternate;
+}
+
+.orb.a {
+    top: -200px;
+    left: 10%;
+    background: #3b82f6;
+}
+
+.orb.b {
+    right: 5%;
+    bottom: -240px;
+    background: #16a34a;
+    animation-delay: -5s;
+}
+
+.backdrop .wave {
+    position: absolute;
+    bottom: 6%;
+    left: 0;
+    width: 200%;
+    height: 360px;
+    fill: none;
+    stroke-width: 1.5;
+    animation: flow 26s linear infinite;
+}
+
+.backdrop .wave.b {
+    animation-duration: 36s;
+    animation-direction: reverse;
+}
+
+.backdrop::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at center, transparent 30%, var(--bg) 90%);
+}
+
+@keyframes breathe {
+    from { transform: scale(.9); opacity: .14; }
+    to { transform: scale(1.15); opacity: .24; }
+}
+
+@keyframes flow {
+    to { transform: translateX(-50%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .orb,
+    .backdrop .wave {
+        animation: none;
+    }
+}
+
 body {
     margin: 0;
-    color: #222;
-    background: #f7f7f5;
-    font-family: "Yu Gothic UI", "Meiryo", sans-serif;
-    line-height: 1.7;
+    background: var(--bg);
+    color: var(--ink);
+    font: 15px/1.7 Inter, "Noto Sans JP", "Yu Gothic UI", "Meiryo", sans-serif;
+}
+
+a {
+    color: var(--ac);
+}
+
+h1 {
+    font-size: 1.5rem;
+    font-weight: 600;
+    letter-spacing: .02em;
+    margin: 0;
+}
+
+h2 {
+    font-size: 1rem;
+    font-weight: 600;
+    margin: 0;
+}
+
+.top {
+    background: rgba(255, 255, 255, .025);
+    border-bottom: 1px solid var(--line);
+    backdrop-filter: blur(8px) saturate(130%);
+}
+
+.top>div {
+    max-width: 1120px;
+    margin: auto;
+    padding: 0 24px;
+    display: flex;
+    gap: 32px;
+    align-items: center;
+}
+
+.brand {
+    font-size: 1.2rem;
+    font-weight: 600;
+    letter-spacing: .04em;
+    text-decoration: none;
+    color: var(--ink);
+}
+
+nav {
+    display: flex;
+    gap: 4px;
+    padding: 10px 0;
+    overflow-x: auto;
+}
+
+nav a {
+    padding: 8px 14px;
+    border-radius: 10px;
+    text-decoration: none;
+    color: var(--sub);
+    font-size: .94rem;
+    white-space: nowrap;
+}
+
+nav a:hover {
+    color: var(--ink);
+    background: var(--field);
+}
+
+nav a[aria-current] {
+    color: var(--ink);
+    font-weight: 600;
+    background: var(--hover);
+    box-shadow: inset 0 0 0 1px var(--line), inset 0 -2px 0 var(--ac);
 }
 
 main {
-    max-width: 960px;
-    margin: 0 auto;
-    padding: 32px 24px;
+    max-width: 1120px;
+    margin: auto;
+    padding: 24px;
+}
+
+.row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 20px;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.card {
+    background: rgba(255, 255, 255, .025);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, .3), inset 0 1px 0 rgba(255, 255, 255, .1);
+    backdrop-filter: blur(8px) saturate(130%);
+    padding: 20px;
+    margin-top: 20px;
+    min-width: 0;
+}
+
+.btn {
+    display: inline-block;
+    background: var(--ac);
+    color: var(--on-ac);
+    border: 1px solid var(--ac);
+    border-radius: 8px;
+    padding: 8px 18px;
+    font: inherit;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.btn:hover:not(:disabled) {
+    filter: brightness(1.1);
+}
+
+.month {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 1.25rem;
+    font-weight: 700;
+}
+
+.month button,
+.month a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    background: var(--field);
+    font: inherit;
+    color: var(--ink);
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.seg {
+    display: inline-flex;
+    padding: 3px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--field);
+}
+
+.seg label {
+    position: relative;
+    cursor: pointer;
+}
+
+.seg input {
+    position: absolute;
+    opacity: 0;
+}
+
+.seg span {
+    display: block;
+    padding: 3px 12px;
+    border-radius: 7px;
+    font-size: .86rem;
+    font-weight: 600;
+    color: var(--sub);
+}
+
+.seg span:hover {
+    color: var(--ink);
+}
+
+.seg input:checked+span {
+    background: rgba(255, 255, 255, .16);
+    color: var(--ink);
+}
+
+:focus-visible,.seg input:focus-visible+span,.chips input:focus-visible+span {
+    outline: 2px solid var(--warn);
+    outline-offset: 1px;
+}
+
+.num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.hint {
+    color: var(--sub);
+    font-size: .86rem;
+    margin: 8px 0 0;
+}
+
+svg {
+    display: block;
+    width: 100%;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th,td {
+    padding: 10px;
+    border-bottom: 1px solid var(--line);
+    text-align: left;
+}
+
+th {
+    font-size: .84rem;
+    color: var(--sub);
+    white-space: nowrap;
+}
+
+td.nw {
+    white-space: nowrap;
+}
+
+.tag {
+    font-size: .82rem;
+    border-radius: 99px;
+    padding: 2px 10px;
+    white-space: nowrap;
+    background: var(--hover);
+}
+
+.tag.in {
+    background: rgba(96, 165, 250, .16);
+    color: #93c5fd;
+    font-weight: 700;
+}
+
+.link {
+    border: 0;
+    background: none;
+    color: var(--ng);
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+    padding: 0;
+    margin-left: 12px;
+}
+
+input.t,select,textarea {
+    width: 100%;
+    padding: 9px 11px;
+    border: 1px solid var(--field-line);
+    border-radius: 8px;
+    background: var(--field);
+    color: var(--ink);
+    font: inherit;
+}
+
+input.t:hover,select:hover,textarea:hover {
+    border-color: var(--sub);
+}
+
+option {
+    background: #18181b;
+    color: var(--ink);
+}
+
+.form {
+    max-width: 620px;
+    margin: 20px auto;
+}
+
+.field {
+    margin-top: 18px;
+}
+
+.field>b {
+    display: block;
+    margin-bottom: 4px;
+}
+
+.req {
+    color: var(--ng);
+    font-size: .8rem;
+    font-weight: 400;
+    margin-left: 6px;
+}
+
+.two {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 16px;
+}
+
+.form .seg span {
+    padding: 8px 22px;
+}
+
+.chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.chips label {
+    position: relative;
+    cursor: pointer;
+}
+
+.chips input {
+    position: absolute;
+    opacity: 0;
+}
+
+.chips span {
+    display: block;
+    border: 1px solid var(--field-line);
+    background: var(--field);
+    border-radius: 99px;
+    padding: 5px 15px;
+}
+
+.chips input:checked+span {
+    background: var(--ac);
+    border-color: var(--ac);
+    color: var(--on-ac);
+    font-weight: 600;
+}
+
+.combo {
+    position: relative;
+}
+
+.combo ul {
+    position: absolute;
+    z-index: 2;
+    left: 0;
+    right: 0;
+    margin: 2px 0;
+    padding: 0;
+    list-style: none;
+    background: var(--panel);
+    border: 1px solid var(--field-line);
+    border-radius: 10px;
+    max-height: 220px;
+    overflow: auto;
+}
+
+.combo li {
+    padding: 7px 12px;
+    cursor: pointer;
+}
+
+.combo li:hover,
+.combo li[aria-selected="true"] {
+    background: var(--hover);
+}
+
+.note,.warn,.ok {
+    padding: 10px 14px;
+    border-radius: 6px;
+    margin: 16px 0 0;
+    font-size: .92rem;
+    background: var(--soft);
+}
+
+.warn {
+    background: rgba(251, 191, 36, .1);
+    border: 1px solid rgba(251, 191, 36, .5);
+}
+
+/* 店名や備考が長いときに、短い言葉が1文字だけ折り返すのを防ぐ */
+.list .cat,
+.list .src {
+    min-width: 5em;
+}
+
+@media(max-width:760px) {
+    main {
+        padding: 16px;
+    }
+
+    .top>div {
+        padding: 0 16px;
+        flex-wrap: wrap;
+        gap: 0 16px;
+        padding-top: 8px;
+    }
+
+    .card {
+        padding: 16px;
+    }
+
+    .list thead {
+        display: none;
+    }
+
+    .list tr {
+        display: grid;
+        grid-template-columns: auto 1fr auto;
+        gap: 2px 10px;
+        padding: 12px 0;
+        border-bottom: 1px solid var(--line);
+    }
+
+    .list td {
+        border: 0;
+        padding: 0;
+    }
+
+    .list .shop {
+        font-weight: 700;
+    }
+
+    .list .amt {
+        grid-row: 1;
+        grid-column: 3;
+        font-weight: 700;
+    }
+
+    .list .used {
+        grid-row: 2;
+        grid-column: 1/3;
+    }
+
+    .list .ops {
+        grid-row: 2;
+        grid-column: 3;
+    }
+
+    .list .paid,.list .cat,.list .src,.list .memo {
+        grid-column: 1/4;
+        font-size: .86rem;
+        color: var(--sub);
+    }
+
+    .list [data-l]::before {
+        content: attr(data-l) "： ";
+    }
+
+    .list .memo:empty {
+        display: none;
+    }
+}
+
+.month input {
+    border: 0;
+    padding: 4px;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.btn:disabled,
+.month button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.btn.sub {
+    background: transparent;
+    border-color: rgba(255, 255, 255, .2);
+    color: var(--ink);
+}
+
+.btn.sub:hover {
+    background: var(--hover);
+}
+
+.btn.ng {
+    background: var(--ng);
+    border-color: var(--ng);
+}
+
+.stack > * + * {
+    margin-top: 12px;
+}
+
+.error {
+    margin: 4px 0 0;
+    color: var(--ng);
+    font-size: 0.9rem;
+}
+
+.fielderror {
+    display: block;
+    flex-basis: 100%;
+}
+
+[aria-invalid="true"]:is(input, select, textarea) {
+    border-color: var(--ng);
+}
+
+dialog {
+    max-width: 460px;
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: 24px;
+    background: var(--panel);
+    color: var(--ink);
+    box-shadow: 0 30px 80px rgba(0, 0, 0, .6);
+}
+
+dialog::backdrop {
+    background: rgba(0, 0, 0, .6);
+}
+
+.inline {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+}
+
+.row select {
+    width: auto;
+}
+
+.hint.count {
+    margin-top: 0;
+}
+
+.field label {
+    cursor: pointer;
+}
+
+.field .seg {
+    flex-wrap: wrap;
+}
+
+.ops form {
+    display: inline;
+}
+
+/* 備考の改行と、区切りのない長い店名 */
+.memo {
+    white-space: pre-line;
+}
+
+.shop,
+.memo,
+.warn,
+.form td,
+dialog {
+    overflow-wrap: anywhere;
 }

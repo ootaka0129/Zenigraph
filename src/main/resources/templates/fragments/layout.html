@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<!--/* すべての画面の枠。titleKey: 見出しのキー、menu: 選択中のメニュー、content: 画面の中身、scripts: 画面ごとのJavaScript */-->
+<html lang="ja" xmlns:th="http://www.thymeleaf.org" th:fragment="page(titleKey, menu, content, scripts)">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="#{app.pageTitle(#{${titleKey}})}">Zenigraph</title>
+    <!--/* 画面を開くたびに、アイコンがないことが404としてログに残るのを防ぐ */-->
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <script defer th:src="@{/js/common.js}"></script>
+    <th:block th:replace="${scripts}"></th:block>
+</head>
+<body>
+<div class="backdrop" aria-hidden="true"><i class="orb a"></i><i class="orb b"></i>
+    <svg class="wave" viewBox="0 0 2880 360" preserveAspectRatio="none"><path d="M0 200Q360 80 720 200T1440 200T2160 200T2880 200" stroke="#3b82f6" stroke-opacity=".45"/></svg>
+    <svg class="wave b" viewBox="0 0 2880 360" preserveAspectRatio="none"><path d="M0 180Q240 300 480 180T960 180T1440 180T1920 180T2400 180T2880 180" stroke="#22c55e" stroke-opacity=".4"/></svg>
+</div>
+<header class="top"><div>
+    <a class="brand" th:href="@{/}" th:text="#{app.name}">Zenigraph</a>
+    <nav>
+        <a th:href="@{/}" th:aria-current="${menu == 'home'} ? 'page'" th:text="#{common.menu.home}">ホーム</a>
+        <a th:href="@{/entries}" th:aria-current="${menu == 'entries'} ? 'page'" th:text="#{common.menu.entries}">明細</a>
+    </nav>
+</div></header>
+<main th:replace="${content}"></main>
+
+<!--/* 下の2つは各画面から呼び出す部品で、この枠の一部としては表示しない */-->
+<th:block th:if="${false}">
+    <!--/* 完了のメッセージ。移動した後に1回だけ表示する */-->
+    <p class="ok" role="status" th:fragment="message" th:if="${messageKey}" th:text="#{${messageKey}}"></p>
+
+    <!--/* 入力の誤り。1項目に表示する理由は1つとする */-->
+    <span class="error fielderror" th:fragment="fieldError(field)" th:if="${#fields.hasErrors(field)}"
+        th:id="${field + '-error'}" th:text="${#fields.errors(field)[0]}"></span>
+</th:block>
+</body>
+</html>
