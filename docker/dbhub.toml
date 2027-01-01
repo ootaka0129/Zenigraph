@@ -1,0 +1,22 @@
+# Claude Codeからデータベースを見るための設定（DBHub）
+# テスト専用のデータベース（compose.test.yaml）だけにつなぐ
+# 家計のデータベースは追加しない。中身がAIのサービスに送られるため
+
+[[sources]]
+id = "test"
+description = "自動テスト専用のデータベース。架空のデータだけが入る"
+dsn = "postgres://zenigraph_test:zenigraph_test@host.docker.internal:5433/zenigraph_test?sslmode=disable"
+# データベースが止まっていても、MCPサーバーは起動できるようにする
+lazy = true
+connection_timeout = 10
+query_timeout = 15
+
+[[tools]]
+name = "execute_sql"
+source = "test"
+readonly = true
+max_rows = 200
+
+[[tools]]
+name = "search_objects"
+source = "test"

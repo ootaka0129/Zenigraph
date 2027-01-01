@@ -58,6 +58,7 @@ Java 21とDocker Desktopを使います。VS Codeでこのフォルダを開き�
 ├── <a href=".github">.github/</a>        # IssueとPRのテンプレート、CI
 ├── .vscode/        # VS Code の設定（起動やテストのタスク）
 ├── <a href="CLAUDE.md">CLAUDE.md</a>       # Claude Code への作業ルール
+├── <a href=".mcp.json">.mcp.json</a>       # Claude Code からテスト用のデータベースを見るための設定
 ├── <a href=".env.example">.env.example</a>    # データベースのパスワードの設定例
 ├── <a href="pom.xml">pom.xml</a>         # ビルドの設定とライブラリ
 └── mvnw、mvnw.cmd  # ビルド用のコマンド（Maven Wrapper）
