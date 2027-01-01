@@ -24,7 +24,7 @@ Claude Codeで次のように依頼します。
 - 「requirements-analyst で、〇〇の機能を要件に追加して」
 - 「requirements-analyst で、要件定義書に矛盾や漏れがないか確認して」
 
-[要件定義書](../doc/01_requirements/requirements.md)を更新し、確認が必要な質問をまとめて返します。要件を決定するのは人です。
+[要件定義書](../doc/01_requirements/01_requirements.md)を更新し、確認が必要な質問をまとめて返します。要件を決定するのは人です。
 
 ## 設計エージェントの使い方
 
@@ -42,7 +42,7 @@ Claude Codeで次のように依頼します。
 - 「code-reviewer で今のブランチをレビューして」
 - 「code-reviewer で PR #1 をレビューして」
 
-[コードレビューガイド](../doc/07_manuals/code_review_guide.md)に沿って指摘だけを行い、コードは変更しません。最終判断は人が行います。
+[コードレビューガイド](../doc/07_manuals/01_code_review_guide.md)に沿って指摘だけを行い、コードは変更しません。最終判断は人が行います。
 
 `agents/` の中のmdファイルはエージェントの定義として読み込まれるため、`README.md` は置かず、説明はこのファイルに書きます。
 
