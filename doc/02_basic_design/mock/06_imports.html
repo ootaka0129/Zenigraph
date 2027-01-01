@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>S-06 取り込みの履歴（モック） - Zenigraph</title>
+    <link rel="stylesheet" href="mock.css">
+</head>
+<body data-page="imports">
+<main>
+    <div class="row"><h1>取り込みの履歴</h1><a class="btn" href="04_import_new.html">CSVを取り込む</a></div>
+    <p class="ok" id="message" role="status" hidden></p>
+    <section class="card">
+        <p id="empty" hidden>まだ取り込んでいません。「CSVを取り込む」から始めてください。</p>
+        <div class="tablewrap" id="list"><table><thead><tr><th>取り込み元</th><th>支払月</th><th class="num">件数</th><th class="num">合計</th>
+            <th>取り込んだ日時</th><th>状態</th><th>操作</th></tr></thead><tbody id="body"></tbody></table></div>
+    </section>
+</main>
+<script src="mock.js"></script>
+<script>
+const totalOf = (paid) => {
+    const entries = DATA.filter((e) => e.src === CARD && e.paid.startsWith(paid));
+    return {count: entries.length, total: sum(entries, "out")};
+};
+const IMPORTS = STATE === "empty" ? [] : [
+    {month: "2030-05", ...totalOf("2030-05"), at: "2030/05/08 21:14", canceled: false},
+    {month: "2030-05", count: 6, total: 29140, at: "2030/05/08 21:02", canceled: true},
+    {month: "2030-04", ...totalOf("2030-04"), at: "2030/04/09 20:30", canceled: false},
+];
+const say = (text) => {
+    $("#message").textContent = text;
+    $("#message").hidden = false;
+};
+states([["", "通常"], ["empty", "履歴が0件"]]);
+if (/^\d{4}-\d{2}$/.test(QUERY.get("month") || "")) {
+    IMPORTS.unshift({month: QUERY.get("month"), count: +QUERY.get("count"), total: +QUERY.get("total"), at: "2030/06/08 21:30", canceled: false});
+    say(`${+QUERY.get("count")}件の明細を取り込みました。`);
+}
+
+function show() {
+    $("#empty").hidden = IMPORTS.length > 0;
+    $("#list").hidden = !IMPORTS.length;
+    $("#body").innerHTML = IMPORTS.map((i) => `<tr class="${i.canceled ? "skipped" : ""}">
+        <td>${CARD}</td><td class="nw">${ymText(i.month)}</td><td class="num">${i.count}件</td><td class="num">${yen(i.total)}</td><td class="nw">${i.at}</td>
+        <td><span class="tag ${i.canceled ? "off" : "done"}">${i.canceled ? "取り消し済み" : "取り込み済み"}</span></td>
+        <td>${i.canceled ? "" : `<button type="button" class="link" style="margin:0" aria-label="${CARD}　${ymText(i.month)}支払い分を取り消す">取り消す</button>`}</td></tr>`).join("");
+    $$("#body tr").forEach((tr, index) => {
+        const item = IMPORTS[index];
+        const button = tr.querySelector("button");
+        if (button) {
+            button.onclick = () => ask("この取り込みを取り消しますか？",
+                `<b>${CARD}　${ymText(item.month)}支払い分　${item.count}件</b><br>明細がまとめて一覧と集計から消えます。変更したカテゴリや備考も元に戻せません。取り消した後は、同じ月のCSVをもう一度取り込めます。`,
+                "取り消す", () => {
+                    item.canceled = true;
+                    say("取り込みを取り消しました。");
+                    show();
+                });
+        }
+    });
+}
+show();
+</script>
+</body>
+</html>

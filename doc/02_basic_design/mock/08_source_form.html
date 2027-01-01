@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>S-08 取り込み元の設定（モック） - Zenigraph</title>
+    <link rel="stylesheet" href="mock.css">
+</head>
+<body data-page="sources">
+<main>
+    <h1 id="title">取り込み元の追加</h1>
+    <form id="form" novalidate>
+        <p class="note" id="editnote" hidden>設定を変えても、取り込み済みの明細の日付や金額は変わりません。名前を変えると、過去の明細の表示も新しい名前になります。別のカードやサービスには、新しい取り込み元を追加してください。</p>
+        <section class="card">
+            <h2>1. 名前</h2>
+            <label class="field" style="display:block"><b>取り込み元の名前<span class="req">必須</span></b><input class="t" id="name" maxlength="50" placeholder="例: カードA"></label>
+        </section>
+        <section class="card">
+            <h2>2. CSVの読み取り方</h2>
+            <p class="hint">CSVを選ぶと、下に中身を表示します。このPCの中だけで読み取り、どこにも送りません。</p>
+            <div class="inline"><input class="t" type="file" id="file" accept=".csv,text/csv" aria-label="CSVファイル"><button type="button" class="btn sub" id="sample">見本のCSVで試す（モックだけ）</button></div>
+            <div class="tablewrap" style="margin-top:12px"><table class="preview" id="preview"></table></div>
+            <p class="hint" id="legend" hidden></p>
+            <div class="grid">
+                <div>
+                    <div class="field"><b>文字コード</b><span id="charset"></span></div>
+                    <label class="field" style="display:block"><b>先頭の読み飛ばす行数</b><input class="t num2" type="number" min="0" id="head" value="0"></label>
+                    <div class="field"><b>見出しの行</b><span id="header"></span></div>
+                    <label class="field" style="display:block"><b>末尾の読み飛ばす行数</b><input class="t num2" type="number" min="0" id="tail" value="0"></label>
+                    <div class="field"><b>合計の行</b><span id="totalrow"></span></div>
+                </div>
+                <div>
+                    <label class="field" style="display:block"><b>日付の列<span class="req">必須</span></b><input class="t num2" type="number" min="1" id="date"></label>
+                    <label class="field" style="display:block"><b>店名の列<span class="req">必須</span></b><input class="t num2" type="number" min="1" id="shop"></label>
+                    <label class="field" style="display:block"><b>金額の列<span class="req">必須</span></b><input class="t num2" type="number" min="1" id="amount"></label>
+                    <div class="field"><b>支出の符号</b><span id="sign"></span></div>
+                    <p class="hint">日付の形式は自動で判別します。</p>
+                </div>
+            </div>
+        </section>
+        <section class="card">
+            <h2>3. 締め日と支払日</h2>
+            <div class="field" id="closingtype"></div>
+            <div id="closingset">
+                <div class="inline"><select id="closing" aria-label="締め日"></select>締め、<select id="offset" aria-label="支払月"></select>の<select id="payday" aria-label="支払日"></select>払い</div>
+                <p class="hint" id="example"></p>
+            </div>
+            <p class="hint" id="noclosing" hidden>締め日のない取り込み元は、設定の保存だけができます。CSVはまだ取り込めません。</p>
+        </section>
+        <section class="card">
+            <h2>4. 取り込まない行</h2>
+            <p class="hint">店名にこの文字を含む行を取り込みません（例: チャージ）。</p>
+            <div id="keywords" class="stack"></div>
+            <p><button type="button" class="btn sub" id="add">＋ 条件を追加する</button></p>
+        </section>
+        <div class="field inline"><button class="btn">保存する</button><a href="07_sources.html">一覧に戻る</a></div>
+    </form>
+</main>
+<script src="mock.js"></script>
+<script>
+// 架空のCSV
+const SAMPLE = `ご利用明細（見本）,,,
+利用日,店名,金額,備考
+2030/4/3,見本スーパー,"5,980",
+2030/4/12,架空モバイル,"4,980",
+2030/4/14,サンプル書店,"1,800",
+2030/4/15,残高チャージ,"5,000",
+2030/4/16,見本雑貨店,"3,260",
+2030/4/20,見本スーパー,"8,120",
+2030/4/27,架空鉄道,"5,000",
+合計,,"34,140",
+※これは架空のデータです,,,
+`;
+const source = SOURCES.find((s) => s.id === +QUERY.get("id"));
+let bytes = null;
+let text = "";
+
+/** CSVを行と列に分ける。引用符の中の「,」と改行は区切らない */
+function parseCsv(csv) {
+    const rows = [[""]];
+    let quoted = false;
+    const body = csv.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
+    for (let i = 0; i < body.length; i++) {
+        const c = body[i];
+        const row = rows.at(-1);
+        if (quoted) {
+            if (c !== '"') {
+                row[row.length - 1] += c;
+            } else if (body[i + 1] === '"') {
+                row[row.length - 1] += '"';
+                i++;
+            } else {
+                quoted = false;
+            }
+        } else if (c === '"') {
+            quoted = true;
+        } else if (c === ",") {
+            row.push("");
+        } else if (c === "\n") {
+            rows.push([""]);
+        } else {
+            row[row.length - 1] += c;
+        }
+    }
+    while (rows.length && rows.at(-1).every((cell) => !cell.trim())) {
+        rows.pop();
+    }
+    return rows;
+}
+
+const number = (id) => +$(id).value || 0;
+
+/** 行の扱いと、選んだ列だけを示す。日付や金額を読み取れるかは、取り込むときにサーバーで確認する（K-51） */
+function showPreview() {
+    const rows = parseCsv(text);
+    $("#legend").hidden = !rows.length;
+    if (!rows.length) {
+        $("#preview").innerHTML = "";
+        return;
+    }
+    const start = number("#head") + (segValue("header") === "yes" ? 1 : 0);
+    const end = rows.length - number("#tail");
+    const total = segValue("totalrow") === "yes" ? end - 1 : -1;
+    const columns = {};
+    [["#date", "日付"], ["#shop", "店名"], ["#amount", "金額"]].forEach(([id, name]) => {
+        columns[number(id)] = [columns[number(id)], name].filter(Boolean).join("・");
+    });
+    const html = rows.map((row, i) => {
+        let kind = "明細";
+        if (i < number("#head") || i >= end) {
+            kind = "読み飛ばす";
+        } else if (i < start) {
+            kind = "見出し";
+        } else if (i === total) {
+            kind = "合計";
+        } else if (row.every((value) => !value.trim())) {
+            kind = "読み飛ばす";
+        }
+        return `<tr class="${["明細", "合計"].includes(kind) ? "" : "skipped"}"><th>${i + 1}</th><td>${kind}</td>${row.map((value, c) =>
+            `<td class="${columns[c + 1] ? "col" : ""}">${esc(value)}</td>`).join("")}</tr>`;
+    });
+    // 先頭の10行と末尾の5行だけを表示する（K-45）
+    const shown = html.length > 15 ? [...html.slice(0, 10), `<tr><td colspan="99">… ${html.length - 15}行を省略 …</td></tr>`, ...html.slice(-5)] : html;
+    const width = Math.max(...rows.map((r) => r.length));
+    $("#preview").innerHTML = `<tr><th>行</th><th>扱い</th>${Array.from({length: width}, (_, c) =>
+        `<th>${c + 1}列目${columns[c + 1] ? `<br>${columns[c + 1]}` : ""}</th>`).join("")}</tr>${shown.join("")}`;
+    $("#legend").textContent = "「扱い」と色の付いた列が合っているか確認してください。日付と金額を読み取れるかと、取り込まない行は、取り込むときに確認します。";
+}
+
+function decode() {
+    try {
+        text = new TextDecoder(segValue("charset"), {fatal: true}).decode(bytes);
+        showPreview();
+    } catch {
+        text = "";
+        showPreview();
+        $("#legend").hidden = false;
+        $("#legend").innerHTML = '<span class="error">この文字コードでは読み取れません。もう一方を選んでください。</span>';
+    }
+}
+
+function addKeyword(value = "") {
+    const row = document.createElement("div");
+    row.className = "inline";
+    row.innerHTML = '<input class="t" maxlength="100" aria-label="除外する文字"><button type="button" class="link">削除</button>';
+    row.firstChild.value = value;
+    row.lastChild.onclick = () => row.remove();
+    $("#keywords").append(row);
+}
+
+function paymentDate(used) {
+    const [closing, offset, payday] = [number("#closing"), number("#offset"), number("#payday")];
+    const last = (y, m) => new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+    let [y, m] = [used.getUTCFullYear(), used.getUTCMonth()];
+    m += (used.getUTCDate() > Math.min(closing, last(y, m)) ? 1 : 0) + offset;
+    return new Date(Date.UTC(y, m, Math.min(payday, last(y, m))));
+}
+
+function showClosing() {
+    const none = segValue("closingtype") === "no";
+    $("#closingset").hidden = none;
+    $("#noclosing").hidden = !none;
+    const filled = ["#closing", "#offset", "#payday"].every((id) => $(id).value);
+    $("#example").hidden = !filled;
+    if (!filled) {
+        return;
+    }
+    const format = (d) => `${d.getUTCFullYear()}年${d.getUTCMonth() + 1}月${d.getUTCDate()}日`;
+    $("#example").textContent = "例: " + [4, 25].map((day) => new Date(Date.UTC(2030, 3, day)))
+        .map((d) => `${format(d)}の利用は、${format(paymentDate(d))}払い`).join("。") + "。";
+}
+
+const days = Array.from({length: 31}, (_, i) => `<option value="${i + 1}">${i === 30 ? "月末" : `${i + 1}日`}</option>`).join("");
+const blank = (text) => `<option value="">${text}</option>`;
+$("#closing").innerHTML = blank("締め日") + days;
+$("#payday").innerHTML = blank("支払日") + days;
+$("#offset").innerHTML = blank("支払月") + Array.from({length: 13}, (_, i) => `<option value="${i}">${["当月", "翌月"][i] || `${i}か月後`}</option>`).join("");
+$("#closing").value = source?.closing ?? "";
+$("#offset").value = source?.offset ?? "";
+$("#payday").value = source?.pay ?? "";
+$("#charset").innerHTML = seg("charset", [["UTF-8", "UTF-8"], ["Shift_JIS", "Shift_JIS"]], source?.charset || "UTF-8", "文字コード");
+$("#header").innerHTML = seg("header", [["yes", "あり"], ["no", "なし"]], "yes", "見出しの行");
+$("#totalrow").innerHTML = seg("totalrow", [["yes", "あり"], ["no", "なし"]], source ? "yes" : "no", "合計の行");
+$("#sign").innerHTML = seg("sign", [["plus", "プラス（1,000）"], ["minus", "マイナス（-1,000）"]], "plus", "支出の符号");
+$("#closingtype").innerHTML = seg("closingtype", [["yes", "締め日がある"], ["no", "締め日がない"]], source && !source.closing ? "no" : "yes", "締め日の有無");
+if (source) {
+    $("#title").textContent = "取り込み元の編集";
+    $("#editnote").hidden = false;
+    $("#name").value = source.name;
+    Object.entries({head: 1, tail: 1, date: 1, shop: 2, amount: 3}).forEach(([id, value]) => ($("#" + id).value = value));
+    addKeyword("チャージ");
+} else {
+    addKeyword();
+}
+
+$("#file").onchange = async () => {
+    const file = $("#file").files[0];
+    if (file) {
+        bytes = await file.arrayBuffer();
+        decode();
+    }
+};
+$("#sample").onclick = () => {
+    bytes = null;
+    text = SAMPLE;
+    showPreview();
+};
+$("#add").onclick = () => addKeyword();
+$("#form").oninput = (event) => {
+    if (event.target.name === "charset" && bytes) {
+        return decode();
+    }
+    showClosing();
+    showPreview();
+};
+$("#form").onsubmit = (event) => {
+    event.preventDefault();
+    const columns = ["#date", "#shop", "#amount"];
+    const errors = [];
+    if (!$("#name").value.trim()) {
+        errors.push(["#name", "名前を入力してください。"]);
+    } else if (SOURCES.some((s) => s !== source && s.name === $("#name").value.trim())) {
+        errors.push(["#name", "同じ名前の取り込み元があります。"]);
+    }
+    ["#head", "#tail"].filter((id) => !/^\d+$/.test($(id).value)).forEach((id) =>
+        errors.push([id, "行数は0以上の整数で入力してください。"]));
+    const wrong = columns.filter((id) => !/^[1-9]\d*$/.test($(id).value));
+    wrong.forEach((id) => errors.push([id, "列の番号は1以上の整数で入力してください。"]));
+    if (!wrong.length) {
+        columns.filter((id, i) => columns.findIndex((other) => number(other) === number(id)) < i).forEach((id) =>
+            errors.push([id, "日付、金額、店名には、違う列を指定してください。"]));
+    }
+    if (segValue("closingtype") === "yes") {
+        const empty = ["#closing", "#offset", "#payday"].find((id) => !$(id).value);
+        if (empty) {
+            errors.push([empty, "締め日、支払月、支払日をすべて選んでください。"]);
+        } else if (number("#offset") === 0 && number("#payday") < number("#closing")) {
+            errors.push(["#payday", "当月払いの支払日は、締め日以降にしてください。"]);
+        }
+    }
+    if (checkFields(errors)) {
+        location.href = "07_sources.html?saved=1";
+    }
+};
+showClosing();
+</script>
+</body>
+</html>

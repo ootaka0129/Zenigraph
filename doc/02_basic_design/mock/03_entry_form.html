@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>S-03 明細の登録・編集（モック） - Zenigraph</title>
+    <link rel="stylesheet" href="mock.css">
+</head>
+<body data-page="entries">
+<main>
+    <form class="card form" id="form" novalidate>
+        <h1 id="title">明細の手入力</h1>
+        <p class="note" id="notice">カードや後払いの支出と引き落とし額、チャージ、CSVで取り込む支出は入力しないでください。</p>
+        <table id="fixed" hidden></table>
+        <div id="manual">
+            <div class="field" id="type"></div>
+            <div class="two">
+                <label class="field"><b>日付<span class="req">必須</span></b>
+                    <input class="t" type="date" id="date" min="2000-01-01" max="2099-12-31" value="2030-04-30"></label>
+                <label class="field"><b>金額（円）<span class="req">必須</span></b>
+                    <input class="t num" type="number" min="1" inputmode="numeric" id="amount"></label>
+            </div>
+            <div class="field"><b id="shoplabel">店名</b><div class="combo">
+                <input class="t" id="shop" maxlength="200" autocomplete="off" aria-labelledby="shoplabel"
+                    role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="options"><ul id="options" role="listbox" aria-label="店名の候補" hidden></ul></div></div>
+            <div class="field" id="pay"><b>支払方法<span class="req">必須</span></b><span id="methods"></span></div>
+        </div>
+        <div class="field"><b>カテゴリ<span class="req">必須</span></b><div class="chips" id="cats" role="radiogroup" aria-label="カテゴリ"></div></div>
+        <div class="warn" id="warn" role="alert" hidden></div>
+        <label class="field" style="display:block"><b>備考<span class="req" id="noterequired" hidden>必須</span></b>
+            <textarea rows="2" maxlength="500" id="memo"></textarea></label>
+        <div class="field inline"><button class="btn" id="submit">登録する</button><a id="back">一覧に戻る</a></div>
+        <p class="hint" id="tryout">重複の警告を試す: 日付 2030/04/13、金額 1350、店名「見本青果店」で登録する</p>
+    </form>
+</main>
+<script src="mock.js"></script>
+<script>
+const editing = QUERY.has("id") ? DATA.find((e) => e.id === +QUERY.get("id")) : null;
+const imported = editing && editing.src !== MANUAL;
+const type = () => (imported ? "out" : segValue("type"));
+
+// 一覧の絞り込みを保って戻る（K-41）
+const back = new URLSearchParams();
+["month", "basis", "cat"].forEach((key) => QUERY.get(key) && back.set(key, QUERY.get(key)));
+$("#back").href = "02_entries.html?" + back;
+
+function showType() {
+    $("#pay").hidden = type() === "in";
+    $("#shoplabel").textContent = type() === "in" ? "収入元" : "店名";
+    $("#cats").innerHTML = CATS[type()].map((c) =>
+        `<label><input type="radio" name="cat" value="${c}" ${editing?.cat === c ? "checked" : ""}><span>${c}</span></label>`).join("");
+}
+
+function showOptions() {
+    const text = $("#shop").value.trim();
+    // 最後に使った日の新しい順（K-43）
+    const shops = [...DATA].filter((e) => e.type === type()).sort((a, b) => b.used.localeCompare(a.used)).map((e) => e.shop);
+    const matches = [...new Set(shops)].filter((shop) => shop.includes(text));
+    $("#options").innerHTML = matches.map((shop, i) => `<li role="option" id="option${i}" aria-selected="false">${shop}</li>`).join("");
+    openOptions(matches.length > 0);
+}
+
+function openOptions(open) {
+    $("#options").hidden = !open;
+    $("#shop").setAttribute("aria-expanded", open);
+    $("#shop").removeAttribute("aria-activedescendant");
+}
+
+/** 店名の候補を、上下キーで選び、Enterで決め、Escで閉じる */
+function moveOption(event) {
+    const items = $("#options").hidden ? [] : $$("#options li");
+    const current = items.findIndex((li) => li.ariaSelected === "true");
+    if (["ArrowDown", "ArrowUp"].includes(event.key)) {
+        event.preventDefault();
+        if (!items.length) {
+            return showOptions();
+        }
+        const step = event.key === "ArrowDown" ? 1 : -1;
+        const index = current < 0 && step < 0 ? items.length - 1 : (current + step + items.length) % items.length;
+        items.forEach((li, i) => (li.ariaSelected = String(i === index)));
+        items[index].scrollIntoView({block: "nearest"});
+        $("#shop").setAttribute("aria-activedescendant", items[index].id);
+    } else if (event.key === "Enter" && current >= 0) {
+        event.preventDefault();
+        $("#shop").value = items[current].textContent;
+        openOptions(false);
+    } else if (event.key === "Escape") {
+        openOptions(false);
+    }
+}
+
+function warn(html) {
+    $("#warn").innerHTML = html;
+    $("#warn").hidden = false;
+    $("#warn").scrollIntoView({block: "center"});
+}
+
+$("#type").innerHTML = seg("type", [["out", "支出"], ["in", "収入"]], editing?.type || "out", "区分");
+$("#methods").innerHTML = seg("method", [["cash", "現金"], ["bank", "口座振替・振込"], ["other", "その他"]], editing ? "cash" : "", "支払方法");
+if (editing) {
+    $("#title").textContent = "明細の編集";
+    $("#submit").textContent = "保存する";
+    $("#tryout").hidden = true;
+    $("#date").value = editing.used;
+    $("#amount").value = editing.amount;
+    $("#shop").value = editing.shop;
+    $("#memo").value = editing.memo;
+}
+if (imported) {
+    $("#notice").textContent = "CSVから取り込んだ明細は、カテゴリと備考だけを変更できます。";
+    $("#manual").hidden = true;
+    $("#fixed").hidden = false;
+    $("#fixed").innerHTML = [["入力元", editing.src], ["利用日", ymd(editing.used)], ["支払日", ymd(editing.paid)], ["店名", editing.shop],
+        ["金額", yen(editing.amount)]].map(([name, value]) => `<tr><th>${name}</th><td>${value}</td></tr>`).join("");
+}
+showType();
+
+$("#type").onchange = showType;
+$("#shop").onfocus = $("#shop").oninput = showOptions;
+$("#shop").onkeydown = moveOption;
+$("#shop").onblur = () => openOptions(false);
+$("#options").onmousedown = (event) => {
+    event.preventDefault();
+    if (event.target.tagName === "LI") {
+        $("#shop").value = event.target.textContent;
+        openOptions(false);
+    }
+};
+$("#form").onsubmit = (event) => {
+    event.preventDefault();
+    $("#noterequired").hidden = true;
+    $("#warn").hidden = true;
+    const amount = +$("#amount").value;
+    const errors = [];
+    if (!imported) {
+        if (!$("#date").value || !$("#date").checkValidity()) {
+            errors.push(["#date", "日付を正しく入力してください。"]);
+        }
+        if (!Number.isInteger(amount) || amount < 1 || amount > 2147483647) {
+            errors.push(["#amount", "金額は1円以上の整数で入力してください。"]);
+        }
+        if (type() === "out" && !$("input[name=method]:checked")) {
+            errors.push(["#methods", "支払方法を選んでください。"]);
+        }
+    }
+    if (!$("input[name=cat]:checked")) {
+        errors.push(["#cats", "カテゴリを選んでください。"]);
+    }
+    if (!checkFields(errors)) {
+        return;
+    }
+    const same = DATA.filter((e) => !imported && e !== editing && e.type === type() && e.used === $("#date").value
+        && e.amount === amount && e.shop === $("#shop").value.trim());
+    if (same.length && !$("#memo").value.trim()) {
+        $("#noterequired").hidden = false;
+        return warn(`日付、金額、店名が同じ明細がすでにあります。別の明細として登録する場合は、備考を入力してください。
+            ${same.map((e) => `<br><b>${ymd(e.used)}　${yen(e.amount)}　${esc(e.shop)}（${e.src}）</b>　備考: ${esc(e.memo) || "なし"}`).join("")}`);
+    }
+    if (!editing) {
+        back.set("month", $("#date").value.slice(0, 7));
+    }
+    back.set("message", editing ? "saved" : "created");
+    location.href = "02_entries.html?" + back;
+};
+</script>
+</body>
+</html>

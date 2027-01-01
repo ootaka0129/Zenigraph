@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>エラー画面（モック） - Zenigraph</title>
+    <link rel="stylesheet" href="mock.css">
+</head>
+<body data-page="">
+<main>
+    <section class="card form stack">
+        <h1 id="title"></h1>
+        <p id="text"></p>
+        <div class="inline"><a class="btn" href="01_home.html">ホームに戻る</a></div>
+    </section>
+</main>
+<script src="mock.js"></script>
+<script>
+const ERRORS = {
+    "": ["ページが見つかりません", "URLが違うか、明細が削除された可能性があります。"],
+    400: ["表示できませんでした", "URLの年月などが正しくない可能性があります。メニューから開き直してください。"],
+    403: ["この操作は受け付けられません", "ほかのサイトからの操作を防ぐため、止めました。アドレスを localhost に直して開き直してください。"],
+    405: ["このページは直接開けません", "入力の途中の画面を開き直した可能性があります。メニューから開き直してください。"],
+    500: ["エラーが発生しました", "時間をおいて、もう一度試してください。続く場合は、アプリを起動し直してください。"],
+    503: ["データベースにつながりません", "Docker Desktopとデータベースが起動しているか確認してから、もう一度開いてください。"],
+};
+states([["", "404 見つからない"], ["400", "400 形式が違う"], ["403", "403 拒否"], ["405", "405 直接開いた"], ["500", "500 予期しないエラー"], ["503", "503 データベース"]]);
+[$("#title").textContent, $("#text").textContent] = ERRORS[STATE] || ERRORS[""];
+</script>
+</body>
+</html>
