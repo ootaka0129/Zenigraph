@@ -13,6 +13,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 class RequestGuardFilterTest extends WebTest {
 
     private static final String HOST = "localhost:8080";
+    private static final String OWN_ORIGIN = "http://" + HOST;
 
     // T-C03
     @ParameterizedTest
@@ -33,10 +34,7 @@ class RequestGuardFilterTest extends WebTest {
         long id = data.manual("2030-04-13", 1350, "見本青果店");
 
         // Sec-Fetch-Site があるときは、Origin が正しくても受け付けない
-        mockMvc.perform(
-                        delete(id)
-                                .header("Sec-Fetch-Site", site)
-                                .header("Origin", "http://localhost:8080"))
+        mockMvc.perform(delete(id).header("Sec-Fetch-Site", site).header("Origin", OWN_ORIGIN))
                 .andExpect(status().isForbidden());
 
         assertThat(data.row(id)).endsWith("有効");
@@ -57,7 +55,7 @@ class RequestGuardFilterTest extends WebTest {
         }
         assertThat(data.row(first)).endsWith("有効");
 
-        mockMvc.perform(delete(first).header("Origin", "http://" + HOST))
+        mockMvc.perform(delete(first).header("Origin", OWN_ORIGIN))
                 .andExpect(status().is3xxRedirection());
         mockMvc.perform(delete(second)).andExpect(status().is3xxRedirection());
     }

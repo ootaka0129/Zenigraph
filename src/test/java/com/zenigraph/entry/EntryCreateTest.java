@@ -22,12 +22,7 @@ class EntryCreateTest extends WebTest {
 
     @Test
     void 登録の画面は_支出と今日の日付で始まる() throws Exception {
-        String html =
-                mockMvc.perform(get("/entries/new"))
-                        .andExpect(status().isOk())
-                        .andReturn()
-                        .getResponse()
-                        .getContentAsString();
+        String html = html(get("/entries/new"));
 
         assertThat(html)
                 .contains("value=\"2030-04-01\"")
@@ -56,8 +51,8 @@ class EntryCreateTest extends WebTest {
         MockHttpSession session = (MockHttpSession) result.getRequest().getSession();
         String url = result.getResponse().getRedirectedUrl();
         String message = "明細を登録しました。";
-        assertThat(html(url, session)).contains(message);
-        assertThat(html(url, session)).doesNotContain(message);
+        assertThat(html(get(url).session(session))).contains(message);
+        assertThat(html(get(url).session(session))).doesNotContain(message);
     }
 
     // T-E12
@@ -228,12 +223,5 @@ class EntryCreateTest extends WebTest {
     private static void assertOnlyError(String html, String field, String message) {
         assertThat(html).contains("id=\"" + field + "-error\">" + message + "</span>");
         assertThat(FIELD_ERROR.matcher(html).results().count()).isEqualTo(1);
-    }
-
-    private String html(String url, MockHttpSession session) throws Exception {
-        return mockMvc.perform(get(url).session(session))
-                .andReturn()
-                .getResponse()
-                .getContentAsString();
     }
 }

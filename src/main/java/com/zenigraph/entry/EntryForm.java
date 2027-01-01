@@ -9,8 +9,18 @@ import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
 import org.springframework.format.annotation.DateTimeFormat;
 
-/** 手入力の入力内容。区分に初期値を持たせると、送られなかったときに誤りにならないため、持たせない。 */
+/**
+ * 手入力の入力内容。
+ *
+ * <p>区分に初期値を持たせない。持たせると、区分が送られなかったときに、誤りにならず支出として登録されるため。
+ */
 public class EntryForm {
+
+    /** 店名の文字数の上限。画面の {@code maxlength} とメッセージの文字数も、同じ値にする */
+    static final int SHOP_NAME_MAX_LENGTH = 200;
+
+    /** 備考の文字数の上限。CSVの明細でも使う。画面の {@code maxlength} とメッセージの文字数も、同じ値にする */
+    static final int NOTE_MAX_LENGTH = 500;
 
     @NotNull(message = "{entry.entryType.required}")
     private EntryType entryType;
@@ -24,7 +34,7 @@ public class EntryForm {
     @Min(value = 1, message = "{entry.amount.invalid}")
     private Integer amount;
 
-    @Size(max = 200, message = "{entry.shopName.tooLong}")
+    @Size(max = SHOP_NAME_MAX_LENGTH, message = "{entry.shopName.tooLong}")
     private String shopName;
 
     private PaymentMethod paymentMethod;
@@ -32,9 +42,10 @@ public class EntryForm {
     @NotNull(message = "{entry.categoryId.required}")
     private Long categoryId;
 
-    @Size(max = 500, message = "{entry.note.tooLong}")
+    @Size(max = NOTE_MAX_LENGTH, message = "{entry.note.tooLong}")
     private String note;
 
+    /** 登録済みの明細の内容を入れた、編集画面の初めの状態を作る。 */
     public static EntryForm from(Entry entry) {
         EntryForm form = new EntryForm();
         form.setEntryType(entry.entryType());
@@ -75,11 +86,12 @@ public class EntryForm {
         return shopName;
     }
 
+    /** 前後の空白を除いて保持する。空なら、店名なし（null）とする。文字数の確認と重複の確認を、保存する形で行うため、受け取った時点で除く。 */
     public void setShopName(String shopName) {
         this.shopName = InputText.trimToNull(shopName);
     }
 
-    /** 画面の切り替えで残った値を保存しないよう、収入では値を返さない。 */
+    /** 支払方法を返す。画面の切り替えで残った値を保存しないよう、収入では必ず null を返す。 */
     public PaymentMethod getPaymentMethod() {
         return entryType == EntryType.INCOME ? null : paymentMethod;
     }
@@ -100,6 +112,7 @@ public class EntryForm {
         return note;
     }
 
+    /** 改行をそろえ、前後の空白を除いて保持する。空なら、備考なし（null）とする。 */
     public void setNote(String note) {
         this.note = InputText.trimMultilineToNull(note);
     }

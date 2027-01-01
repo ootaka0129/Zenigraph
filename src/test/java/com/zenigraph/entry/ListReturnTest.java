@@ -1,9 +1,7 @@
 package com.zenigraph.entry;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -22,8 +20,7 @@ class ListReturnTest extends WebTest {
     @BeforeEach
     void createEntries() {
         manual = data.manual("2030-04-13", 1350, "見本青果店");
-        long importId = data.importOf("カードA", "2030-05");
-        imported = data.imported(importId, "2030-04-20", "2030-05-20", 980, "架空書店", data.food());
+        imported = data.imported("2030-04-20", "2030-05-20", 980, "架空書店", data.food());
     }
 
     // T-E41
@@ -47,33 +44,21 @@ class ListReturnTest extends WebTest {
     @Test
     void 一覧の編集と削除に_今の絞り込みが付いている() throws Exception {
         String query = "month=2030-04&basis=USED&categoryId=" + data.food();
-        String html =
-                mockMvc.perform(get("/entries?" + query))
-                        .andReturn()
-                        .getResponse()
-                        .getContentAsString();
+        String html = html(get("/entries?" + query));
 
         assertThat(html)
                 .contains(
                         "/entries/%d/edit?listMonth=2030-04&amp;listBasis=USED&amp;listCategoryId=%d\""
                                 .formatted(imported, data.food()))
-                .contains(
-                        "name=\"listMonth\" value=\"2030-04\"",
-                        "name=\"listBasis\" value=\"USED\"",
-                        "name=\"listCategoryId\" value=\"" + data.food() + "\"");
+                .contains(filterInputs("2030-04", "USED", data.food()));
 
-        mockMvc.perform(
+        String editPage =
+                html(
                         get("/entries/" + manual + "/edit")
                                 .param("listMonth", "2030-04")
                                 .param("listBasis", "USED")
-                                .param("listCategoryId", "" + data.food()))
-                .andExpect(
-                        content()
-                                .string(
-                                        containsString(
-                                                "href=\"/entries?"
-                                                        + query.replace("&", "&amp;")
-                                                        + "\"")));
+                                .param("listCategoryId", "" + data.food()));
+        assertThat(editPage).contains("href=\"/entries?" + query.replace("&", "&amp;") + "\"");
     }
 
     @Test
@@ -90,20 +75,8 @@ class ListReturnTest extends WebTest {
         for (String url :
                 new String[] {"/entries/" + manual, "/entries/" + imported + "/imported"}) {
             EntryRequest request = filter(edit(), "2030-03", "USED", data.food());
-            mockMvc.perform(request.with("categoryId", "").to(url))
-                    .andExpect(status().isOk())
-                    .andExpect(
-                            content()
-                                    .string(containsString("name=\"listMonth\" value=\"2030-03\"")))
-                    .andExpect(
-                            content().string(containsString("name=\"listBasis\" value=\"USED\"")))
-                    .andExpect(
-                            content()
-                                    .string(
-                                            containsString(
-                                                    "name=\"listCategoryId\" value=\""
-                                                            + data.food()
-                                                            + "\"")));
+            assertThat(html(request.with("categoryId", "").to(url)))
+                    .contains(filterInputs("2030-03", "USED", data.food()));
         }
     }
 
@@ -151,6 +124,15 @@ class ListReturnTest extends WebTest {
         return request.with("listMonth", month)
                 .with("listBasis", basis)
                 .with("listCategoryId", categoryId);
+    }
+
+    /** 絞り込みを保つための、隠し項目のHTML。 */
+    private static String[] filterInputs(String month, String basis, long categoryId) {
+        return new String[] {
+            "name=\"listMonth\" value=\"" + month + "\"",
+            "name=\"listBasis\" value=\"" + basis + "\"",
+            "name=\"listCategoryId\" value=\"" + categoryId + "\""
+        };
     }
 
     private void assertReturnsTo(String list, EntryRequest request, String url) throws Exception {

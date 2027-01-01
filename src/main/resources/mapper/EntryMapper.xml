@@ -29,6 +29,14 @@
             e.deleted_at IS NULL
     </sql>
 
+    <!-- 更新の対象を、手入力の有効な明細1件に絞る条件。先に調べてから更新すると、その間に別のタブで削除された場合に対応できないため、
+         更新するSQL自体で絞る。0件なら、対象がないものとして扱う -->
+    <sql id="isActiveManual">
+            id = #{id}
+            AND import_id IS NULL
+            AND deleted_at IS NULL
+    </sql>
+
     <select id="findByPeriod" resultType="com.zenigraph.entry.Entry">
         <include refid="selectActiveEntry"/>
         <choose>
@@ -103,9 +111,7 @@
             note = #{form.note,jdbcType=VARCHAR},
             updated_at = now()
         WHERE
-            id = #{id}
-            AND import_id IS NULL
-            AND deleted_at IS NULL
+            <include refid="isActiveManual"/>
     </update>
 
     <update id="updateImported">
@@ -126,9 +132,7 @@
             deleted_at = now(),
             updated_at = now()
         WHERE
-            id = #{id}
-            AND import_id IS NULL
-            AND deleted_at IS NULL
+            <include refid="isActiveManual"/>
     </update>
 
     <!-- DISTINCT では、最後に使った日で並べられない -->

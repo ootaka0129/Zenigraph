@@ -18,8 +18,7 @@ class EntryListTest extends WebTest {
     // T-E01
     @Test
     void 支払いベースと利用ベースで違う月に出る() throws Exception {
-        long importId = data.importOf("カードA", "2030-05");
-        data.imported(importId, "2030-04-12", "2030-05-20", 4980, "架空モバイル", data.food());
+        data.imported("2030-04-12", "2030-05-20", 4980, "架空モバイル", data.food());
 
         assertThat(shops("?month=2030-05&basis=PAID")).containsExactly("架空モバイル");
         assertThat(shops("?month=2030-04&basis=PAID")).isEmpty();
@@ -30,14 +29,13 @@ class EntryListTest extends WebTest {
     // T-E02、T-C34（時計は日本時間の2030-04-01 0:30。UTCでは3月）
     @Test
     void 何も指定しなければ_日本時間の今月を支払いベースで_すべてのカテゴリを出す() throws Exception {
-        long importId = data.importOf("カードA", "2030-04");
-        data.imported(importId, "2030-03-12", "2030-04-20", 4980, "架空モバイル", data.uncategorized());
+        data.imported("2030-03-12", "2030-04-20", 4980, "架空モバイル", data.uncategorized());
         data.manual("2030-04-13", 1350, "見本青果店");
         data.income("2030-04-25", 250000, "架空株式会社");
         data.manual("2030-03-31", 500, "先月の店");
 
         assertThat(shops("")).containsExactly("架空株式会社", "見本青果店", "架空モバイル");
-        assertThat(html("")).contains("value=\"2030-04\"", "value=\"PAID\" checked", "3件");
+        assertThat(list("")).contains("value=\"2030-04\"", "value=\"PAID\" checked", "3件");
     }
 
     // T-C12
@@ -55,9 +53,15 @@ class EntryListTest extends WebTest {
         data.manual("2030-04-14", 1800, "サンプル書店", data.categoryId("EXPENSE", "娯楽"), null);
 
         assertThat(shops("?categoryId=" + data.food())).containsExactly("見本青果店");
-        assertThat(html("?categoryId=" + data.food())).contains("selected=\"selected\">食費<");
+        assertThat(list("?categoryId=" + data.food())).contains("selected=\"selected\">食費<");
         mockMvc.perform(get("/entries?categoryId=999999")).andExpect(status().isNotFound());
         mockMvc.perform(get("/entries?categoryId=abc")).andExpect(status().isBadRequest());
+    }
+
+    // 「戻る」で、入力欄だけが変えた後の値になるのを防ぐ。実際の動きはブラウザで確かめる
+    @Test
+    void 絞り込みの入力をブラウザに復元させない() throws Exception {
+        assertThat(list("")).containsPattern("<form[^>]*id=\"filter\"[^>]*autocomplete=\"off\"");
     }
 
     // T-E04
@@ -74,9 +78,7 @@ class EntryListTest extends WebTest {
     @Test
     void 削除した明細と_取り消した取り込みの明細は出ない() throws Exception {
         data.markDeleted(data.manual("2030-04-13", 1350, "見本青果店"));
-        long importId = data.importOf("カードA", "2030-04");
-        long imported =
-                data.imported(importId, "2030-04-12", "2030-04-20", 4980, "架空モバイル", data.food());
+        long imported = data.imported("2030-04-12", "2030-04-20", 4980, "架空モバイル", data.food());
         data.jdbc().sql("UPDATE imports SET canceled_at = now()").update();
         data.markDeleted(imported);
 
@@ -88,11 +90,9 @@ class EntryListTest extends WebTest {
     @Test
     void 入力元を表示し_手入力の明細だけに削除のボタンを出す() throws Exception {
         long manual = data.manual("2030-04-13", 1350, "見本青果店");
-        long importId = data.importOf("カードA", "2030-04");
-        long imported =
-                data.imported(importId, "2030-04-12", "2030-04-20", -1200, "見本雑貨店", data.food());
+        long imported = data.imported("2030-04-12", "2030-04-20", -1200, "見本雑貨店", data.food());
 
-        String html = html("");
+        String html = list("");
 
         assertThat(html)
                 .contains(">手入力</td>", ">カードA</td>")
@@ -105,10 +105,10 @@ class EntryListTest extends WebTest {
     // T-E07、T-C12
     @Test
     void 扱える範囲の端では_前後の月へのボタンを押せない() throws Exception {
-        assertThat(html("?month=2000-01"))
+        assertThat(list("?month=2000-01"))
                 .contains("disabled aria-label=\"前の月\"", "month=2000-02&amp;")
                 .doesNotContain("disabled aria-label=\"次の月\"", "1999-12");
-        assertThat(html("?month=2099-12"))
+        assertThat(list("?month=2099-12"))
                 .contains("disabled aria-label=\"次の月\"", "month=2099-11&amp;")
                 .doesNotContain("disabled aria-label=\"前の月\"", "2100-01");
     }
@@ -116,7 +116,7 @@ class EntryListTest extends WebTest {
     // T-E08
     @Test
     void 明細がない月は_ないことを表示する() throws Exception {
-        assertThat(html("")).contains("この条件の明細はありません。").doesNotContain("<table");
+        assertThat(list("")).contains("この条件の明細はありません。").doesNotContain("<table");
     }
 
     // T-E09
@@ -125,7 +125,7 @@ class EntryListTest extends WebTest {
         data.manual(
                 "2030-04-13", 1350, "<b>店</b>\"'", data.food(), "<script>alert(1)</script>${7*7}");
 
-        assertThat(html(""))
+        assertThat(list(""))
                 .contains("&lt;b&gt;店&lt;/b&gt;", "&lt;script&gt;alert(1)&lt;/script&gt;${7*7}")
                 .doesNotContain("<b>店", "<script>alert");
     }
@@ -154,15 +154,11 @@ class EntryListTest extends WebTest {
         assertThat(shops("?month=2030-12&basis=" + basis)).containsExactly("末日", "初日");
     }
 
-    private String html(String query) throws Exception {
-        return mockMvc.perform(get("/entries" + query))
-                .andExpect(status().isOk())
-                .andReturn()
-                .getResponse()
-                .getContentAsString();
+    private String list(String query) throws Exception {
+        return html(get("/entries" + query));
     }
 
     private List<String> shops(String query) throws Exception {
-        return SHOP.matcher(html(query)).results().map(result -> result.group(1)).toList();
+        return SHOP.matcher(list(query)).results().map(result -> result.group(1)).toList();
     }
 }

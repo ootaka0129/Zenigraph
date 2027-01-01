@@ -15,14 +15,11 @@ class SchemaTest extends WebTest {
     @Test
     void 六つのテーブルが作られる() {
         List<String> tables =
-                data.jdbc()
-                        .sql(
-                                """
-                                SELECT table_name FROM information_schema.tables
-                                WHERE table_schema = 'public' AND table_name <> 'flyway_schema_history'
-                                """)
-                        .query(String.class)
-                        .list();
+                strings(
+                        """
+                        SELECT table_name FROM information_schema.tables
+                        WHERE table_schema = 'public' AND table_name <> 'flyway_schema_history'
+                        """);
         assertThat(tables)
                 .containsExactlyInAnyOrder(
                         "entries",
@@ -39,29 +36,22 @@ class SchemaTest extends WebTest {
                 .containsExactly(
                         "食費", "日用品", "住居費", "水道光熱費", "通信費", "交通費", "娯楽", "交際費", "医療", "その他", "未分類");
         assertThat(categories("INCOME")).containsExactly("給与", "その他");
-        assertThat(
-                        data.jdbc()
-                                .sql("SELECT name FROM categories WHERE uncategorized")
-                                .query(String.class)
-                                .list())
+        assertThat(strings("SELECT name FROM categories WHERE uncategorized"))
                 .containsExactly("未分類");
     }
 
     @Test
     void 制約とインデックスに設計書の名前が付いている() {
         List<String> names =
-                data.jdbc()
-                        .sql(
-                                """
-                                SELECT conname FROM pg_constraint
-                                WHERE connamespace = 'public'::regnamespace AND contype <> 'n'
-                                    AND conrelid <> 'flyway_schema_history'::regclass
-                                UNION
-                                SELECT indexname FROM pg_indexes
-                                WHERE schemaname = 'public' AND tablename <> 'flyway_schema_history'
-                                """)
-                        .query(String.class)
-                        .list();
+                strings(
+                        """
+                        SELECT conname FROM pg_constraint
+                        WHERE connamespace = 'public'::regnamespace AND contype <> 'n'
+                            AND conrelid <> 'flyway_schema_history'::regclass
+                        UNION
+                        SELECT indexname FROM pg_indexes
+                        WHERE schemaname = 'public' AND tablename <> 'flyway_schema_history'
+                        """);
         assertThat(names)
                 .containsExactlyInAnyOrder(
                         "entries_pkey",
@@ -133,10 +123,12 @@ class SchemaTest extends WebTest {
     }
 
     private List<String> categories(String entryType) {
-        return data.jdbc()
-                .sql("SELECT name FROM categories WHERE entry_type = ? ORDER BY sort_order")
-                .param(entryType)
-                .query(String.class)
-                .list();
+        return strings(
+                "SELECT name FROM categories WHERE entry_type = ? ORDER BY sort_order", entryType);
+    }
+
+    /** 1列だけのSQLを実行し、結果を文字列の一覧で返す。 */
+    private List<String> strings(String sql, Object... params) {
+        return data.jdbc().sql(sql).params(params).query(String.class).list();
     }
 }

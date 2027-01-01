@@ -25,10 +25,12 @@ public class TestData {
                 .update();
     }
 
+    /** ここにない準備や確認のために、SQLを直接実行する。 */
     public JdbcClient jdbc() {
         return jdbc;
     }
 
+    /** 初期カテゴリの id を返す。{@code entryType} は EXPENSE か INCOME。 */
     public long categoryId(String entryType, String name) {
         return jdbc.sql("SELECT id FROM categories WHERE entry_type = ? AND name = ?")
                 .params(entryType, name)
@@ -36,14 +38,17 @@ public class TestData {
                 .single();
     }
 
+    /** 支出の「食費」の id。 */
     public long food() {
         return categoryId("EXPENSE", "食費");
     }
 
+    /** 支出の「未分類」の id。 */
     public long uncategorized() {
         return categoryId("EXPENSE", "未分類");
     }
 
+    /** 収入の「給与」の id。 */
     public long salary() {
         return categoryId("INCOME", "給与");
     }
@@ -67,10 +72,12 @@ public class TestData {
                 .single();
     }
 
+    /** 手入力の支出。カテゴリは食費、備考はなしとする。 */
     public long manual(String usedOn, int amount, String shopName) {
         return manual(usedOn, amount, shopName, food(), null);
     }
 
+    /** 手入力の収入。カテゴリは給与とする。 */
     public long income(String usedOn, int amount, String shopName) {
         return jdbc.sql(
                         """
@@ -86,53 +93,59 @@ public class TestData {
                 .single();
     }
 
-    /** 取り込み元と取り込みを用意し、取り込みの id を返す。 */
-    public long importOf(String sourceName, String paymentMonth) {
+    /** 取り込み元「カードA」から取り込んだ支出。支払日の月の取り込みがなければ、取り込み元と一緒に用意する。1つのテストで使えるのは、1か月分だけとする。 */
+    public long imported(
+            String usedOn, String paidOn, int amount, String shopName, long categoryId) {
+        LocalDate paymentDate = LocalDate.parse(paidOn);
+        return jdbc.sql(
+                        """
+                        INSERT INTO entries (entry_type, used_on, paid_on, amount, shop_name, category_id, import_id)
+                        VALUES ('EXPENSE', :usedOn, :paidOn, :amount, :shopName, :categoryId, :importId)
+                        RETURNING id
+                        """)
+                .param("usedOn", LocalDate.parse(usedOn))
+                .param("paidOn", paymentDate)
+                .param("amount", amount)
+                .param("shopName", shopName)
+                .param("categoryId", categoryId)
+                .param("importId", importOf(paymentDate.withDayOfMonth(1)))
+                .query(Long.class)
+                .single();
+    }
+
+    /** 支払月の取り込みの id を返す。なければ、取り込み元「カードA」と一緒に用意する。 */
+    private long importOf(LocalDate paymentMonth) {
+        return jdbc.sql("SELECT id FROM imports WHERE payment_month = ?")
+                .param(paymentMonth)
+                .query(Long.class)
+                .optional()
+                .orElseGet(() -> createImport(paymentMonth));
+    }
+
+    private long createImport(LocalDate paymentMonth) {
         long sourceId =
                 jdbc.sql(
                                 """
                                 INSERT INTO import_sources (name, charset, skip_head_rows, has_header_row,
                                     skip_tail_rows, has_total_row, date_column, amount_column, shop_column, expense_sign)
-                                VALUES (?, 'UTF-8', 0, true, 0, false, 1, 2, 3, 'PLUS')
+                                VALUES ('カードA', 'UTF-8', 0, true, 0, false, 1, 2, 3, 'PLUS')
                                 RETURNING id
                                 """)
-                        .param(sourceName)
                         .query(Long.class)
                         .single();
         return jdbc.sql(
                         "INSERT INTO imports (import_source_id, payment_month) VALUES (?, ?) RETURNING id")
-                .params(sourceId, LocalDate.parse(paymentMonth + "-01"))
+                .params(sourceId, paymentMonth)
                 .query(Long.class)
                 .single();
     }
 
-    public long imported(
-            long importId,
-            String usedOn,
-            String paidOn,
-            int amount,
-            String shopName,
-            long category) {
-        return jdbc.sql(
-                        """
-                        INSERT INTO entries (entry_type, used_on, paid_on, amount, shop_name, category_id, import_id)
-                        VALUES ('EXPENSE', :usedOn, :paidOn, :amount, :shopName, :category, :importId)
-                        RETURNING id
-                        """)
-                .param("usedOn", LocalDate.parse(usedOn))
-                .param("paidOn", LocalDate.parse(paidOn))
-                .param("amount", amount)
-                .param("shopName", shopName)
-                .param("category", category)
-                .param("importId", importId)
-                .query(Long.class)
-                .single();
-    }
-
+    /** 明細を、削除した状態にする。行は残る。 */
     public void markDeleted(long id) {
         jdbc.sql("UPDATE entries SET deleted_at = now() WHERE id = ?").param(id).update();
     }
 
+    /** 明細の件数。削除した明細も数える。 */
     public long count() {
         return jdbc.sql("SELECT count(*) FROM entries").query(Long.class).single();
     }
@@ -152,6 +165,7 @@ public class TestData {
                 .single();
     }
 
+    /** 最後に登録した明細を、{@link #row} と同じ形で返す。 */
     public String lastRow() {
         return row(jdbc.sql("SELECT max(id) FROM entries").query(Long.class).single());
     }
