@@ -1,0 +1,163 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "アプリを起動",
+            "detail": "DBを起動してからアプリを起動する。http://localhost:8080 で開く",
+            "type": "shell",
+            "command": ".\\mvnw.cmd",
+            "args": [
+                "spring-boot:run"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}",
+                "shell": {
+                    "executable": "powershell.exe",
+                    "args": [
+                        "-NoProfile",
+                        "-Command"
+                    ]
+                }
+            },
+            "problemMatcher": [],
+            "dependsOn": "DBを起動",
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            }
+        },
+        {
+            "label": "DBを起動",
+            "detail": "家計のデータを保存するDBを起動する",
+            "type": "process",
+            "command": "docker",
+            "args": [
+                "compose",
+                "--env-file",
+                ".env",
+                "-f",
+                "docker/compose.yaml",
+                "up",
+                "-d",
+                "--wait"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": [],
+            "dependsOn": ".envを準備"
+        },
+        {
+            "label": "DBを停止",
+            "detail": "DBを停止する。データは残る",
+            "type": "process",
+            "command": "docker",
+            "args": [
+                "compose",
+                "--env-file",
+                ".env",
+                "-f",
+                "docker/compose.yaml",
+                "down"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "テストとビルド",
+            "detail": "テスト用DBを起動し、書式の確認、テスト、ビルドを行う",
+            "type": "shell",
+            "command": ".\\mvnw.cmd",
+            "args": [
+                "verify"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}",
+                "shell": {
+                    "executable": "powershell.exe",
+                    "args": [
+                        "-NoProfile",
+                        "-Command"
+                    ]
+                }
+            },
+            "problemMatcher": [],
+            "dependsOn": "テスト用DBを起動",
+            "group": {
+                "kind": "test",
+                "isDefault": true
+            }
+        },
+        {
+            "label": "書式を直す",
+            "detail": "Javaのコードの書式を自動で直す",
+            "type": "shell",
+            "command": ".\\mvnw.cmd",
+            "args": [
+                "spotless:apply"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}",
+                "shell": {
+                    "executable": "powershell.exe",
+                    "args": [
+                        "-NoProfile",
+                        "-Command"
+                    ]
+                }
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "テスト用DBを起動",
+            "detail": "自動テスト専用のDBを起動する",
+            "type": "process",
+            "command": "docker",
+            "args": [
+                "compose",
+                "-f",
+                "docker/compose.test.yaml",
+                "up",
+                "-d",
+                "--wait"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "テスト用DBを停止",
+            "detail": "自動テスト専用のDBを停止する",
+            "type": "process",
+            "command": "docker",
+            "args": [
+                "compose",
+                "-f",
+                "docker/compose.test.yaml",
+                "down"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": ".envを準備",
+            "detail": ".env がなければ、ランダムなパスワードで作成する",
+            "type": "process",
+            "command": "powershell",
+            "args": [
+                "-NoProfile",
+                "-Command",
+                "if (Test-Path .env) { '.env は作成済みです' } else { Set-Content -Path .env -Encoding ascii -Value ('DB_PASSWORD=' + [guid]::NewGuid().ToString('N')); '.env を作成しました' }"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": []
+        }
+    ]
+}

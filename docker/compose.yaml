@@ -1,0 +1,23 @@
+# 家計のデータを保存するデータベース
+# 「down -v」を実行するとデータが消えるため注意する
+name: zenigraph
+
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: zenigraph
+      POSTGRES_USER: zenigraph
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?.env に DB_PASSWORD を設定してください}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U zenigraph -d zenigraph -h 127.0.0.1"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  db-data:
