@@ -2,19 +2,39 @@
 
 [← トップに戻る](../README.md)
 
-## 構成
+## フォルダ構成
 
-| 場所 | 内容 |
-|---|---|
-| `main/java/com/zenigraph/` | Javaのコード。機能ごとにパッケージを分ける |
-| `main/resources/mapper/` | MyBatisのSQL |
-| `main/resources/templates/` | Thymeleafの画面 |
-| `main/resources/messages.properties` | 画面の文言とメッセージ。JavaやHTMLに直接書かず、ここにまとめる |
-| `main/resources/static/` | CSS、JavaScript |
-| `main/resources/db/migration/` | Flywayのテーブル変更用SQL（最初のテーブルを作るときに追加する） |
-| `test/` | 自動テスト |
+フォルダやファイルの名前を押すと、その中身に移動します。リンクのない「予定」のフォルダは、その機能を実装するときに追加します。
 
-ビルドの設定（`pom.xml`）はプロジェクトの直下、データベースの設定は [docker/](../docker/README.md) にあります。
+<pre>
+src/
+├── <a href="main">main/</a>
+│   ├── <a href="main/java/com/zenigraph">java/com/zenigraph/</a>              # Javaのコード。機能ごとにパッケージを分ける
+│   │   ├── <a href="main/java/com/zenigraph/ZenigraphApplication.java">ZenigraphApplication.java</a>    # アプリの起動
+│   │   ├── common/                      # 安全の確認、エラー、時刻など共通の処理（予定）
+│   │   ├── category/                    # カテゴリ、店名とカテゴリの記録（予定）
+│   │   ├── entry/                       # 明細の登録、編集、削除、一覧（予定）
+│   │   ├── source/                      # 取り込み元の設定（予定）
+│   │   ├── csvimport/                   # CSVの取り込み、履歴、取り消し（予定）
+│   │   └── <a href="main/java/com/zenigraph/home">home/</a>                        # ホームと集計（今は雛形の画面だけ）
+│   └── <a href="main/resources">resources/</a>
+│       ├── <a href="main/resources/application.properties">application.properties</a>       # アプリの設定
+│       ├── <a href="main/resources/messages.properties">messages.properties</a>          # 画面の文言とメッセージ
+│       ├── db/migration/                # テーブルを作成、変更するSQL（Flyway）（予定）
+│       ├── <a href="main/resources/mapper">mapper/</a>                      # データを取得、更新するSQL（MyBatis）
+│       ├── <a href="main/resources/static">static/</a>
+│       │   ├── <a href="main/resources/static/css">css/</a>                     # 画面の見た目
+│       │   ├── js/                      # 画面の動き（予定）
+│       │   └── vendor/                  # Chart.jsなど、外部のファイル（予定）
+│       └── <a href="main/resources/templates">templates/</a>                   # 画面のHTML（Thymeleaf）
+└── <a href="test">test/</a>
+    ├── <a href="test/java/com/zenigraph">java/com/zenigraph/</a>              # 自動テスト。mainと同じパッケージに分ける
+    └── <a href="test/resources/config">resources/config/</a>                # テスト用の設定。テスト専用のDBにつなぐ
+</pre>
+
+- 1つの機能は、Javaのパッケージ、`mapper/`、`templates/` に分かれます。例えば明細の一覧は、`entry/` が処理、`mapper/` がSQL、`templates/` が画面です。
+- 画面の文言は、JavaやHTMLに直接書かず、`messages.properties` にまとめます。
+- ビルドの設定（`pom.xml`）はプロジェクトの直下、データベースの設定は [docker/](../docker/README.md) にあります。
 
 ## 必要なもの
 
