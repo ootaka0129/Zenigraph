@@ -1,6 +1,8 @@
 package com.zenigraph.common;
 
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
 import java.sql.SQLException;
 import java.util.List;
 import java.util.Objects;
@@ -16,21 +18,54 @@ import org.springframework.web.ErrorResponse;
 import org.springframework.web.servlet.HandlerMapping;
 import org.thymeleaf.exceptions.TemplateProcessingException;
 
-/** 例外から状態コードを決めて、ログに残す。例外のメッセージには店名や金額が含まれることがあるため、残さない。 */
+/**
+ * 例外から状態コードを決めて、ログに残す。
+ *
+ * <p>例外のメッセージは残さない。制約違反では、登録しようとした店名や金額が含まれるなど、家計の内容がログに出ることがあるため。代わりに、クラス名と発生した場所から原因を調べられるようにする。
+ */
 @Component
 public class ErrorReporter {
 
     private static final Logger log = LoggerFactory.getLogger(ErrorReporter.class);
 
-    /** 原因が循環していても終わるようにする */
+    /** たどる原因の数の上限。原因が循環していても終わるようにする */
     private static final int MAX_CAUSES = 30;
 
-    /** 状態コードを決めてログに残し、その状態コードを返す。 */
+    /** 接続の失敗を表す {@code SQLState} の先頭 */
+    private static final String CONNECTION_FAILURE = "08";
+
+    /** データベースの停止や起動の途中を表す {@code SQLState} の先頭 */
+    private static final String DATABASE_NOT_RUNNING = "57P";
+
+    /** 静的なファイルのURLの型。存在しないURLもこれに当たる */
+    private static final String STATIC_FILE_PATTERN = "/**";
+
+    private static final String APP_PACKAGE = "com.zenigraph.";
+
+    /** 例外1つにつき、ログに残すこのアプリの場所の数 */
+    private static final int MAX_APP_PLACES = 3;
+
+    /**
+     * 例外をログに残し、決めた状態コードでエラーの応答を始める。
+     *
+     * <p>すでに応答を送り始めていれば、状態コードを変えられないため、ログに残すだけとする。
+     */
+    public void reportAndSendError(
+            HttpServletRequest request, HttpServletResponse response, Throwable exception)
+            throws IOException {
+        int status = report(request, exception);
+        if (!response.isCommitted()) {
+            response.sendError(status);
+        }
+    }
+
+    /**
+     * 例外から状態コードを決めてログに残す。500番台（503を除く）では、原因と発生した場所も残す。
+     *
+     * @return 決めた状態コード
+     */
     public int report(HttpServletRequest request, Throwable exception) {
-        List<Throwable> chain =
-                Stream.iterate(exception, Objects::nonNull, Throwable::getCause)
-                        .limit(MAX_CAUSES)
-                        .toList();
+        List<Throwable> chain = causeChain(exception);
         Optional<String> connectionError = connectionErrorState(chain);
         int status = connectionError.isPresent() ? 503 : statusOf(chain);
 
@@ -52,14 +87,34 @@ public class ErrorReporter {
         log.warn("403 {} {} -", request.getMethod(), urlPattern(request));
     }
 
+    /** 例外と、その原因を、外側から順に並べる。 */
+    private static List<Throwable> causeChain(Throwable exception) {
+        return Stream.iterate(exception, Objects::nonNull, Throwable::getCause)
+                .limit(MAX_CAUSES)
+                .toList();
+    }
+
+    /**
+     * データベースにつながらないことを表す {@code SQLState} を探す。
+     *
+     * <p>例外の種類は、トランザクションの有無で変わるため、見分けるのに使わない。
+     *
+     * @return つながらないことが原因でなければ空
+     */
     private static Optional<String> connectionErrorState(List<Throwable> chain) {
         return find(chain, SQLException.class)
                 .map(SQLException::getSQLState)
                 .filter(Objects::nonNull)
-                .filter(state -> state.startsWith("08") || state.startsWith("57P"))
+                .filter(ErrorReporter::isConnectionError)
                 .findFirst();
     }
 
+    /** {@code SQLState} が、データベースにつながらないことを表すかを調べる。 */
+    private static boolean isConnectionError(String sqlState) {
+        return sqlState.startsWith(CONNECTION_FAILURE) || sqlState.startsWith(DATABASE_NOT_RUNNING);
+    }
+
+    /** 状態コードを決める。例外が状態コードを持てばその値、値の変換の失敗なら400、それ以外は500とする。 */
     private static int statusOf(List<Throwable> chain) {
         Optional<ErrorResponse> response = find(chain, ErrorResponse.class).findFirst();
         if (response.isPresent()) {
@@ -71,23 +126,36 @@ public class ErrorReporter {
         return invalidValue ? 400 : 500;
     }
 
+    /** 例外の並びから、指定した種類のものだけを取り出す。 */
     private static <T> Stream<T> find(List<Throwable> chain, Class<T> type) {
         return chain.stream().filter(type::isInstance).map(type::cast);
     }
 
-    /** 受け取ったURLには入力された値が含まれるため、プログラムに書いた型を使う。 */
+    /**
+     * ログに残すURLを返す。受け取ったURLには入力された値が含まれるため、プログラムに書いた型（例: {@code /entries/{id}/edit}）を使う。
+     *
+     * @return 型がなければ「-」
+     */
     private static String urlPattern(HttpServletRequest request) {
         Object pattern = request.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE);
-        // 「/**」は静的なファイルの型で、存在しないURLもこれに当たる
-        return pattern == null || pattern.equals("/**") ? "-" : pattern.toString();
+        if (pattern == null || pattern.equals(STATIC_FILE_PATTERN)) {
+            return "-";
+        }
+        return pattern.toString();
     }
 
+    /** すべての例外のクラス名と発生した場所を、改行でつないだ文字列にする。メッセージは含めない。 */
     private static String describe(List<Throwable> chain) {
         return chain.stream()
                 .map(e -> "\n  " + e.getClass().getName() + template(e) + places(e))
                 .collect(Collectors.joining());
     }
 
+    /**
+     * 画面を作る途中の例外から、テンプレートの名前と行番号を取り出す。
+     *
+     * @return 画面の例外でなければ空文字
+     */
     private static String template(Throwable exception) {
         if (exception instanceof TemplateProcessingException e && e.getTemplateName() != null) {
             return " [" + e.getTemplateName() + ":" + e.getLine() + "]";
@@ -95,14 +163,17 @@ public class ErrorReporter {
         return "";
     }
 
-    /** 発生した場所と、そこに至るまでに通った、このアプリの場所。 */
+    /** 例外が発生した場所と、そこに至るまでに通った、このアプリの場所を並べる。 */
     private static String places(Throwable exception) {
         StackTraceElement[] trace = exception.getStackTrace();
-        Stream<StackTraceElement> own =
-                Stream.of(trace).filter(e -> e.getClassName().startsWith("com.zenigraph."));
-        return Stream.concat(Stream.of(trace).limit(1), own.limit(3))
+        Stream<StackTraceElement> origin = Stream.of(trace).limit(1);
+        Stream<StackTraceElement> appPlaces =
+                Stream.of(trace)
+                        .filter(place -> place.getClassName().startsWith(APP_PACKAGE))
+                        .limit(MAX_APP_PLACES);
+        return Stream.concat(origin, appPlaces)
                 .distinct()
-                .map(e -> "\n    at " + e)
+                .map(place -> "\n    at " + place)
                 .collect(Collectors.joining());
     }
 }

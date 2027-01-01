@@ -6,7 +6,11 @@ import java.io.IOException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 
-/** Controllerまでの処理で起きたすべての例外を受け取る。応答は {@link ErrorPageController} で作る。 */
+/**
+ * Controllerまでの処理で起きたすべての例外を受け取る。
+ *
+ * <p>応答はここでは作らず、{@link ErrorPageController} に任せる。HTMLとJSONの出し分けを1か所にまとめるため。
+ */
 @ControllerAdvice
 public class ErrorHandler {
 
@@ -16,13 +20,11 @@ public class ErrorHandler {
         this.errorReporter = errorReporter;
     }
 
+    /** 例外をログに残し、状態コードだけを返す。エラーの画面やJSONは、この後に {@code /error} で作られる。 */
     @ExceptionHandler(Exception.class)
     public void handle(
             Exception exception, HttpServletRequest request, HttpServletResponse response)
             throws IOException {
-        int status = errorReporter.report(request, exception);
-        if (!response.isCommitted()) {
-            response.sendError(status);
-        }
+        errorReporter.reportAndSendError(request, response, exception);
     }
 }

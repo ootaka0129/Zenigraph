@@ -76,7 +76,7 @@ class ErrorPageServerTest {
         String body =
                 "entryType=EXPENSE&usedOn=2030-04-13&amount=1350&paymentMethod=CASH&categoryId="
                         + data.food();
-        String response = RawHttp.send(port, "POST /entries", body, "Host: localhost:" + port);
+        String response = RawHttp.post(port, "/entries", body);
 
         assertHeaders(response, 302);
         assertThat(header(response, "Location"))
@@ -160,8 +160,7 @@ class ErrorPageServerTest {
         assertThat(RawHttp.get(port, "/himitsu3")).startsWith("HTTP/1.1 404");
         assertThat(RawHttp.get(port, "/entries/himitsu4/edit")).startsWith("HTTP/1.1 404");
         String body = "entryType=himitsu5&usedOn=himitsu6&amount=himitsu7&categoryId=himitsu8";
-        assertThat(RawHttp.send(port, "POST /entries", body, "Host: localhost:" + port))
-                .startsWith("HTTP/1.1 200");
+        assertThat(RawHttp.post(port, "/entries", body)).startsWith("HTTP/1.1 200");
 
         assertThat(output).contains("400 GET /entries ").doesNotContain("himitsu");
     }

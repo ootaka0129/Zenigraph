@@ -22,13 +22,16 @@ public @interface SupportedDate {
 
     Class<? extends Payload>[] payload() default {};
 
+    /** {@link SupportedDate} を付けた項目の日付を調べる。 */
     class Validator implements ConstraintValidator<SupportedDate, LocalDate> {
 
+        /** 範囲の中かを調べる。値がないことは必須の確認に任せるため、null は正しいとみなす。 */
         @Override
         public boolean isValid(LocalDate value, ConstraintValidatorContext context) {
-            return value == null
-                    || (!value.isBefore(Months.MIN.atDay(1))
-                            && !value.isAfter(Months.MAX.atEndOfMonth()));
+            if (value == null) {
+                return true;
+            }
+            return !value.isBefore(Months.FIRST_DATE) && !value.isAfter(Months.LAST_DATE);
         }
     }
 }

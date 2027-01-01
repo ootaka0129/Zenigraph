@@ -9,6 +9,7 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class ClockConfig {
 
+    /** 日本時間の時計を作る。テストでは、日付を固定した時計に入れ替える。 */
     @Bean
     Clock clock() {
         return Clock.system(ZoneId.of("Asia/Tokyo"));

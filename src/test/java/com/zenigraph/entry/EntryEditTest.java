@@ -1,9 +1,7 @@
 package com.zenigraph.entry;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -16,13 +14,11 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 class EntryEditTest extends WebTest {
 
-    private static final String WARNING = "日付、金額、店名が同じ明細がすでにあります。";
-
     @Test
     void 手入力の明細の編集画面に_今の内容を表示する() throws Exception {
         long id = data.manual("2030-04-13", 1350, "見本青果店", data.food(), "架空の備考");
 
-        String html = html(id);
+        String html = editPage(id);
 
         assertThat(html)
                 .contains("action=\"/entries/" + id + "\"", "明細の編集</h1>")
@@ -36,7 +32,7 @@ class EntryEditTest extends WebTest {
     void CSVの明細の編集画面は_カテゴリと備考だけを編集できる() throws Exception {
         long id = imported("2030-04-13", 1350, "見本青果店");
 
-        assertThat(html(id))
+        assertThat(editPage(id))
                 .contains("action=\"/entries/" + id + "/imported\"")
                 .contains("カテゴリと備考だけを変更できます。", "<td>カードA</td>", "<td>2030/05/20</td>")
                 .contains("name=\"categoryId\"", "name=\"note\"")
@@ -58,9 +54,8 @@ class EntryEditTest extends WebTest {
         long id = data.manual("2030-04-14", 1350, "見本青果店");
         String before = data.row(id);
 
-        mockMvc.perform(EntryRequest.expense(data.food()).to("/entries/" + id))
-                .andExpect(status().isOk())
-                .andExpect(content().string(containsString(WARNING)));
+        assertShownAgain(
+                EntryRequest.expense(data.food()), "/entries/" + id, EntryDuplicateTest.WARNING);
         assertThat(data.row(id)).isEqualTo(before);
 
         assertSaved(EntryRequest.expense(data.food()).with("note", "2回目"), "/entries/" + id);
@@ -85,9 +80,7 @@ class EntryEditTest extends WebTest {
         long id = data.manual("2030-04-13", 1350, "見本青果店");
         EntryRequest request = EntryRequest.expense(data.food()).with("entryType", "INCOME");
 
-        mockMvc.perform(request.to("/entries/" + id))
-                .andExpect(status().isOk())
-                .andExpect(content().string(containsString("カテゴリを選んでください。")));
+        assertShownAgain(request, "/entries/" + id, "カテゴリを選んでください。");
 
         assertSaved(request.with("categoryId", data.salary()), "/entries/" + id);
         assertThat(data.row(id))
@@ -210,8 +203,7 @@ class EntryEditTest extends WebTest {
         assertThat(data.row(id))
                 .isEqualTo("EXPENSE|2030-04-13|2030-04-13|1350|見本青果店|CASH|食費|架空の備考|削除");
         assertThat(updated(id)).isTrue();
-        mockMvc.perform(get("/entries?month=2030-04"))
-                .andExpect(content().string(containsString("この条件の明細はありません。")));
+        assertThat(html(get("/entries?month=2030-04"))).contains("この条件の明細はありません。");
         mockMvc.perform(EntryRequest.expense(data.food()).to("/entries"))
                 .andExpect(status().isFound());
     }
@@ -224,12 +216,8 @@ class EntryEditTest extends WebTest {
         String url = "/entries/" + id + "/imported";
         EntryRequest request = EntryRequest.empty().with("categoryId", data.food());
 
-        mockMvc.perform(request.with("note", "備".repeat(501)).to(url))
-                .andExpect(status().isOk())
-                .andExpect(content().string(containsString("備考は500文字以内で入力してください。")));
-        mockMvc.perform(request.with("note", "12345678901234").to(url))
-                .andExpect(status().isOk())
-                .andExpect(content().string(containsString("カード番号のような長い数字は入力できません。")));
+        assertShownAgain(request.with("note", "備".repeat(501)), url, "備考は500文字以内で入力してください。");
+        assertShownAgain(request.with("note", "12345678901234"), url, "カード番号のような長い数字は入力できません。");
         assertThat(data.row(id)).contains("|未分類|NULL|");
 
         assertSaved(request.with("note", ""), url);
@@ -242,33 +230,20 @@ class EntryEditTest extends WebTest {
         long id = imported("2030-04-13", 1350, "見本青果店");
         String value = category.equals("給与") ? "" + data.salary() : category;
 
-        mockMvc.perform(
-                        EntryRequest.empty()
-                                .with("categoryId", value)
-                                .to("/entries/" + id + "/imported"))
-                .andExpect(status().isOk())
-                .andExpect(content().string(containsString("カテゴリを選んでください。")));
+        assertShownAgain(
+                EntryRequest.empty().with("categoryId", value),
+                "/entries/" + id + "/imported",
+                "カテゴリを選んでください。");
 
         assertThat(data.row(id)).contains("|未分類|");
     }
 
     private long imported(String usedOn, int amount, String shopName) {
-        long importId =
-                data.jdbc()
-                        .sql("SELECT max(id) FROM imports")
-                        .query(Long.class)
-                        .optional()
-                        .orElseGet(() -> data.importOf("カードA", "2030-05"));
-        return data.imported(
-                importId, usedOn, "2030-05-20", amount, shopName, data.uncategorized());
+        return data.imported(usedOn, "2030-05-20", amount, shopName, data.uncategorized());
     }
 
-    private String html(long id) throws Exception {
-        return mockMvc.perform(get("/entries/" + id + "/edit"))
-                .andExpect(status().isOk())
-                .andReturn()
-                .getResponse()
-                .getContentAsString();
+    private String editPage(long id) throws Exception {
+        return html(get("/entries/" + id + "/edit"));
     }
 
     private boolean updated(long id) {
@@ -277,6 +252,12 @@ class EntryEditTest extends WebTest {
                 .param(id)
                 .query(Boolean.class)
                 .single();
+    }
+
+    /** 保存されずに画面が表示し直され、理由が出ることを確かめる。 */
+    private void assertShownAgain(EntryRequest request, String url, String message)
+            throws Exception {
+        assertThat(html(request.to(url))).contains(message);
     }
 
     private void assertSaved(EntryRequest request, String url) throws Exception {

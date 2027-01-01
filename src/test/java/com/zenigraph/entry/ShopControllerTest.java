@@ -21,8 +21,7 @@ class ShopControllerTest extends WebTest {
         data.manual("2030-04-10", 100, "A-shop");
         data.manual("2030-04-25", 100, null);
         data.markDeleted(data.manual("2030-04-26", 100, "削除した店"));
-        long importId = data.importOf("カードA", "2030-06");
-        data.imported(importId, "2030-04-15", "2030-06-20", 100, "CSVの店", data.food());
+        data.imported("2030-04-15", "2030-06-20", 100, "CSVの店", data.food());
         data.income("2030-04-25", 250000, "架空株式会社");
 
         assertShops("EXPENSE", "[\"B-shop\",\"CSVの店\",\"A-shop\",\"C-shop\"]");

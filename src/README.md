@@ -11,12 +11,12 @@ src/
 ├── <a href="main">main/</a>
 │   ├── <a href="main/java/com/zenigraph">java/com/zenigraph/</a>              # Javaのコード。機能ごとにパッケージを分ける
 │   │   ├── <a href="main/java/com/zenigraph/ZenigraphApplication.java">ZenigraphApplication.java</a>    # アプリの起動
-│   │   ├── <a href="main/java/com/zenigraph/common">common/</a>                      # 安全の確認、エラー、時刻など共通の処理
-│   │   ├── <a href="main/java/com/zenigraph/category">category/</a>                    # カテゴリ、店名とカテゴリの記録
-│   │   ├── <a href="main/java/com/zenigraph/entry">entry/</a>                       # 明細の登録、編集、削除、一覧、店名の候補
+│   │   ├── <a href="main/java/com/zenigraph/common/README.md">common/</a>                      # 安全の確認、エラー、時刻など共通の処理
+│   │   ├── <a href="main/java/com/zenigraph/category/README.md">category/</a>                    # カテゴリ、店名とカテゴリの記録
+│   │   ├── <a href="main/java/com/zenigraph/entry/README.md">entry/</a>                       # 明細の登録、編集、削除、一覧、店名の候補
 │   │   ├── source/                      # 取り込み元の設定（予定）
 │   │   ├── csvimport/                   # CSVの取り込み、履歴、取り消し（予定）
-│   │   └── <a href="main/java/com/zenigraph/home">home/</a>                        # ホームと集計（今は雛形の画面だけ）
+│   │   └── <a href="main/java/com/zenigraph/home/README.md">home/</a>                        # ホームと集計（今は雛形の画面だけ）
 │   └── <a href="main/resources">resources/</a>
 │       ├── <a href="main/resources/application.properties">application.properties</a>       # アプリの設定
 │       ├── <a href="main/resources/messages.properties">messages.properties</a>          # 画面の文言とメッセージ
@@ -38,6 +38,7 @@ src/
 </pre>
 
 - 1つの機能は、Javaのパッケージ、`mapper/`、`templates/` に分かれます。例えば明細の一覧は、`entry/` が処理、`mapper/` がSQL、`templates/entries/` が画面です。
+- 機能のフォルダには、各ファイルの役割と処理の流れを説明するREADMEがあります。初めて読むときは、ここから始めてください: [common](main/java/com/zenigraph/common/README.md)（共通の処理）、[category](main/java/com/zenigraph/category/README.md)（カテゴリ）、[entry](main/java/com/zenigraph/entry/README.md)（明細）、[home](main/java/com/zenigraph/home/README.md)（ホーム）
 - 画面の文言は、JavaやHTMLに直接書かず、`messages.properties` にまとめます。
 - ビルドの設定（`pom.xml`）はプロジェクトの直下、データベースの設定は [docker/](../docker/README.md) にあります。
 

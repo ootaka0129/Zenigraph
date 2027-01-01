@@ -19,10 +19,8 @@ class EntryRollbackTest extends WebTest {
     @Test
     void 店名とカテゴリの記録に失敗したら_明細の変更も取り消す() throws Exception {
         long manual = data.manual("2030-04-13", 1350, "見本青果店", data.uncategorized(), null);
-        long importId = data.importOf("カードA", "2030-05");
         long imported =
-                data.imported(
-                        importId, "2030-04-20", "2030-05-20", 980, "架空書店", data.uncategorized());
+                data.imported("2030-04-20", "2030-05-20", 980, "架空書店", data.uncategorized());
         String manualRow = data.row(manual);
         String importedRow = data.row(imported);
         doThrow(new IllegalStateException())
