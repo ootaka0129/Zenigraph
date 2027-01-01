@@ -121,7 +121,8 @@ function showSummary() {
     $("#submit").disabled = imported || !month || !matched || !rows.length;
 }
 
-$("#excluded").textContent = `1件　${yen(EXCLUDED)}`;
+// 合計の行がないCSVでは、除外した行の金額を読み取らない
+$("#excluded").textContent = hasTotal ? `1件　${yen(EXCLUDED)}` : "1件";
 $("#csvtotal").textContent = hasTotal ? yen(csvTotal) : "なし";
 $("#check").innerHTML = !hasTotal
     ? '<span class="tag">合計の確認なし</span>　CSVに合計の行がないため、合計が正しいかは確認していません。'
