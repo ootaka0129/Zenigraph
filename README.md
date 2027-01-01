@@ -54,7 +54,7 @@ Java 21とDocker Desktopを使います。VS Codeでこのフォルダを開き�
 ├── <a href="src/README.md">src/</a>            # ソースコードと自動テスト
 ├── <a href="docker/README.md">docker/</a>         # データベースの設定（家計用とテスト用）
 ├── <a href="work/README.md">work/</a>           # Git管理しないファイルの置き場（README.md以外は含まれない）
-├── <a href=".claude/README.md">.claude/</a>        # Claude Code の設定とエージェント
+├── <a href=".claude/README.md">.claude/</a>        # Claude Code の設定、エージェント、スキル
 ├── <a href=".github">.github/</a>        # IssueとPRのテンプレート、CI
 ├── .vscode/        # VS Code の設定（起動やテストのタスク）
 ├── <a href="CLAUDE.md">CLAUDE.md</a>       # Claude Code への作業ルール

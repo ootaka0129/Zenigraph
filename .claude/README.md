@@ -9,6 +9,7 @@
 | [agents/system-designer.md](agents/system-designer.md) | 設計用のエージェント | する |
 | [agents/implementer.md](agents/implementer.md) | 実装用のエージェント | する |
 | [agents/code-reviewer.md](agents/code-reviewer.md) | コードレビュー用のエージェント | する |
+| [skills/export-excel/](skills/export-excel/SKILL.md) | 資料をExcelに出力するスキル | する |
 | `settings.local.json` | 個人用の設定（必要な人だけ作成） | しない |
 
 Claudeへの作業ルールは [CLAUDE.md](../CLAUDE.md) に書きます。ブランチやPRをClaudeに頼むときの分担は、[ブランチ運用ガイド](../doc/07_manuals/02_branch_guide.md)の§7を参照してください。
@@ -128,6 +129,22 @@ Claude Codeで次のように依頼します。
 
 `agents/` の中のmdファイルはエージェントの定義として読み込まれるため、`README.md` は置かず、説明はこのファイルに書きます。
 
-## 必要になったら追加するフォルダ
+## スキルの使い方
 
-- `skills/`: 繰り返し使う作業手順
+スキルは、繰り返し使う作業の手順をまとめたものです。`skills/` の中に、1つのスキルを1つのフォルダで置きます。
+
+### 資料をExcelに出力する（export-excel）
+
+「設計書をExcelにして」と頼むか、`/export-excel` と入力します。毎回、次のどれを作るかを聞かれるので、必要なものだけを選びます（複数可）。使わない資料まで作らないためです。
+
+| 資料 | 元のフォルダ |
+|---|---|
+| 要件定義書 | `doc/01_requirements/` |
+| 基本設計書 | `doc/02_basic_design/` |
+| 詳細設計書 | `doc/03_detailed_design/` |
+| テスト仕様書 | `doc/04_test/`。確認項目の表に、結果、実施日、備考の欄が付く |
+
+- 出力先は `work/excel/` で、GitHubには公開されない。同じ名前のファイルがあっても上書きしない
+- 必要なのはJava 21だけ。追加のライブラリは使わない
+- Excelを直しても、元のMarkdownには反映されない。内容を変えるときは、Markdownを直して出力し直す
+- 図（Mermaid）は画像にならず、元の文とGitHubへのリンクになる
