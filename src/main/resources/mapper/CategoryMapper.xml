@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zenigraph.category.CategoryMapper">
+
+    <sql id="selectCategory">
+        SELECT
+            c.id,
+            c.entry_type,
+            c.name
+        FROM
+            categories c
+    </sql>
+
+    <select id="findAll" resultType="com.zenigraph.category.Category">
+        <include refid="selectCategory"/>
+        ORDER BY
+            c.sort_order,
+            c.id
+    </select>
+
+    <select id="findById" resultType="com.zenigraph.category.Category">
+        <include refid="selectCategory"/>
+        WHERE
+            c.id = #{id}
+    </select>
+
+    <insert id="saveShopCategory">
+        INSERT INTO shop_categories (
+            shop_name,
+            category_id
+        )
+        VALUES
+            (#{shopName}, #{categoryId})
+        ON CONFLICT (shop_name) DO UPDATE
+        SET
+            category_id = EXCLUDED.category_id
+    </insert>
+
+</mapper>

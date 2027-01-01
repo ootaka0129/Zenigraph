@@ -1,11 +1,6 @@
 <!DOCTYPE html>
-<html lang="ja" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title th:text="#{app.name}">Zenigraph</title>
-    <link rel="stylesheet" th:href="@{/css/style.css}">
-</head>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org"
+    th:replace="~{fragments/layout :: page('home.title', 'home', ~{::main}, ~{})}">
 <body>
 <main>
     <h1 th:text="#{app.name}">Zenigraph</h1>

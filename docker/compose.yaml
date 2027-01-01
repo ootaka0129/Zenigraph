@@ -5,6 +5,8 @@ name: zenigraph
 services:
   db:
     image: postgres:18
+    # 制約違反のとき、登録しようとした行の内容（店名や金額）をログに残さない
+    command: ["postgres", "-c", "log_error_verbosity=terse"]
     environment:
       POSTGRES_DB: zenigraph
       POSTGRES_USER: zenigraph

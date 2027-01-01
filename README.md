@@ -7,14 +7,14 @@
 
 ## 開発状況
 
-設計が終わり、これから実装を始めます。アプリは雛形だけで、家計簿の機能はまだ使えません。
+設計が終わり、実装を進めています。明細の手入力と一覧を使えます。CSVの取り込みとグラフは、これから作ります。
 
 | 工程 | 状態 |
 |---|---|
 | [要件定義](doc/01_requirements/01_requirements.md) | 完了 |
 | [基本設計](doc/02_basic_design/README.md)（画面、テーブル、API） | 完了 |
 | [詳細設計](doc/03_detailed_design/README.md) | 完了 |
-| 実装とテスト | これから（[Issue](https://github.com/ootaka0129/Zenigraph/issues)） |
+| 実装とテスト | 実装中（[Issue](https://github.com/ootaka0129/Zenigraph/issues)） |
 
 ## 作る予定の機能
 

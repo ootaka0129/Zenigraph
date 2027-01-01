@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org"
+    th:replace="~{fragments/layout :: page(${titleKey}, '', ~{::main}, ~{})}">
+<body>
+<main>
+    <section class="card form stack">
+        <h1 th:text="#{${titleKey}}"></h1>
+        <p th:text="#{${textKey}}"></p>
+        <div class="inline"><a class="btn" th:href="@{/}" th:text="#{error.backToHome}">ホームに戻る</a></div>
+    </section>
+</main>
+</body>
+</html>
