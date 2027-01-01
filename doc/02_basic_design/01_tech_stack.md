@@ -45,7 +45,7 @@ Spring Bootで作るWebアプリとし、自分のPCで起動してブラウザ�
 
 - Java 21、Spring Boot 4.1.4、MyBatis 4.1.0、Flywayの組み合わせで、日付と日本語の登録と検索ができることを、一時的なプロジェクト（H2とSQLiteを使用）で確認した
 - 同じ構成でPostgreSQL 18.7に接続し、Flywayによるテーブルの作成と、日付、マイナスの金額、日本語の登録と検索ができることを確認した
-- 画面（Thymeleaf）、グラフ、CSVの読み取りは未確認。雛形の作成以降に確認する
+- 画面（Thymeleaf）、グラフ（Chart.js 4.6.5）、CSVの読み取り（Apache Commons CSV 1.14.1）は、詳細設計のときに一時的なプロジェクトで動作を確認した。結果は[詳細設計](../03_detailed_design/README.md)に「実測」として書いた
 
 ## 4. 安全に使うための方針（決定）
 
