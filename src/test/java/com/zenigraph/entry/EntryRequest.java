@@ -23,6 +23,7 @@ final class EntryRequest {
                 .with("note", "");
     }
 
+    /** 2030-04-13、1,350円、架空株式会社の収入。支払方法と備考はない。 */
     static EntryRequest income(long categoryId) {
         return expense(categoryId)
                 .with("entryType", "INCOME")
@@ -30,21 +31,24 @@ final class EntryRequest {
                 .without("paymentMethod");
     }
 
-    /** CSVの明細の編集と、削除で使う。 */
+    /** 項目のない送信。CSVの明細の編集と、削除で使う。 */
     static EntryRequest empty() {
         return new EntryRequest();
     }
 
+    /** 項目の値を設定する。すでにあれば置き換える。 */
     EntryRequest with(String name, Object value) {
         values.set(name, value.toString());
         return this;
     }
 
+    /** 項目そのものを送らないようにする。 */
     EntryRequest without(String name) {
         values.remove(name);
         return this;
     }
 
+    /** 送り先を決めて、POSTの要求にする。 */
     MockHttpServletRequestBuilder to(String url) {
         return post(url).params(values);
     }

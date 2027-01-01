@@ -12,7 +12,8 @@
     </div>
     <p th:replace="~{fragments/layout :: message}"></p>
 
-    <form class="card row" id="filter" method="get" th:action="@{/entries}">
+    <!--/* autocomplete: 「戻る」で、ブラウザが変えた後の値を復元すると、表示中の明細の条件と食い違うため、復元させない */-->
+    <form class="card row" id="filter" method="get" autocomplete="off" th:action="@{/entries}">
         <div class="month">
             <a th:if="${month.isAfter(minMonth)}" th:aria-label="#{entry.list.previousMonth}"
                 th:href="@{/entries(month=${month.minusMonths(1)},basis=${basis},categoryId=${categoryId})}">‹</a>
@@ -73,9 +74,7 @@
                             th:aria-label="#{entry.list.editLabel(${summary})}" th:text="#{entry.list.edit}">編集</a>
                         <form method="post" th:if="${entry.manual}" th:action="@{/entries/{id}/delete(id=${entry.id})}"
                             data-confirm="delete-dialog" th:data-summary="${summary}">
-                            <input type="hidden" name="listMonth" th:value="${month}">
-                            <input type="hidden" name="listBasis" th:value="${basis}">
-                            <input type="hidden" name="listCategoryId" th:value="${categoryId}">
+                            <th:block th:replace="~{fragments/entry-fields :: listFilter(${month}, ${basis}, ${categoryId})}"></th:block>
                             <button class="link" th:aria-label="#{entry.list.deleteLabel(${summary})}" th:text="#{entry.list.delete}">削除</button>
                         </form>
                     </td>

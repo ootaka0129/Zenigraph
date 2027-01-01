@@ -10,7 +10,9 @@
         th:with="fields=${entryForm}, duplicated=${sameEntries != null and !sameEntries.empty}">
         <h1 th:text="${entry == null} ? #{entry.form.newTitle} : #{entry.form.editTitle}">明細の手入力</h1>
         <p class="note" th:text="#{entry.form.notice}"></p>
-        <th:block th:replace="~{fragments/entry-fields :: listFilter}"></th:block>
+        <th:block th:if="${listFilter}">
+            <th:block th:replace="~{fragments/entry-fields :: listFilter(${listFilter.listMonth}, ${listFilter.listBasis}, ${listFilter.listCategoryId})}"></th:block>
+        </th:block>
 
         <div class="field">
             <span class="seg" role="radiogroup" th:aria-label="#{entry.entryType.label}"
@@ -67,17 +69,11 @@
             <span th:replace="~{fragments/layout :: fieldError('paymentMethod')}"></span>
         </div>
 
-        <div class="field">
-            <b><span th:text="#{entry.categoryId.label}">カテゴリ</span><span class="req" th:text="#{common.required}">必須</span></b>
-            <div role="radiogroup" th:aria-label="#{entry.categoryId.label}"
-                th:aria-invalid="${#fields.hasErrors('categoryId')} ? 'true'"
-                th:aria-describedby="${#fields.hasErrors('categoryId')} ? 'categoryId-error'">
-                <div class="chips" th:each="group : ${categories}" th:data-type="${group.key}">
-                    <noscript><b th:text="#{'entry.entryType.' + ${group.key}}"></b></noscript>
-                    <th:block th:replace="~{fragments/entry-fields :: categories(${group.value})}"></th:block>
-                </div>
+        <div th:replace="~{fragments/entry-fields :: categoryField(~{::.chips})}">
+            <div class="chips" th:each="group : ${categories}" th:data-type="${group.key}">
+                <noscript><b th:text="#{'entry.entryType.' + ${group.key}}"></b></noscript>
+                <th:block th:replace="~{fragments/entry-fields :: categories(${group.value})}"></th:block>
             </div>
-            <span th:replace="~{fragments/layout :: fieldError('categoryId')}"></span>
         </div>
 
         <div class="warn" id="same-entries" role="alert" th:if="${duplicated}">
@@ -92,10 +88,7 @@
         </div>
         <div th:replace="~{fragments/entry-fields :: note(${duplicated})}"></div>
 
-        <div class="field inline">
-            <button class="btn" th:text="${entry == null} ? #{entry.form.create} : #{entry.form.save}">登録する</button>
-            <a th:href="@{${backUrl}}" th:text="#{common.backToList}">一覧に戻る</a>
-        </div>
+        <div th:replace="~{fragments/entry-fields :: actions(${entry == null ? 'entry.form.create' : 'entry.form.save'})}"></div>
     </form>
 </main>
 </body>

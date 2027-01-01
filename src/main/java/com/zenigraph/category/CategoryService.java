@@ -7,6 +7,7 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 
+/** カテゴリの検索と、店名とカテゴリの組み合わせの記録。ほかのパッケージは、このクラスを通してカテゴリを使う。 */
 @Service
 public class CategoryService {
 
@@ -26,8 +27,18 @@ public class CategoryService {
                                 Collectors.toList()));
     }
 
+    /**
+     * カテゴリを1件探す。
+     *
+     * @return 存在しなければ空
+     */
     public Optional<Category> find(long id) {
         return categoryMapper.findById(id);
+    }
+
+    /** カテゴリが存在するかを調べる。 */
+    public boolean exists(long id) {
+        return find(id).isPresent();
     }
 
     /** 店名とカテゴリの組み合わせを記録する。記録済みの店名は上書きする。 */

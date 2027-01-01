@@ -10,7 +10,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 class EntryDuplicateTest extends WebTest {
 
-    private static final String WARNING = "日付、金額、店名が同じ明細がすでにあります。別の明細として登録する場合は、備考を入力してください。";
+    static final String WARNING = "日付、金額、店名が同じ明細がすでにあります。別の明細として登録する場合は、備考を入力してください。";
 
     // T-E21。詳細設計の3章「同じ明細の検索」の表の順
     @ParameterizedTest
@@ -27,8 +27,7 @@ class EntryDuplicateTest extends WebTest {
             String existing, String existingShop, String shop, String note, boolean warned)
             throws Exception {
         if (existing.equals("CSV")) {
-            long importId = data.importOf("カードA", "2030-05");
-            data.imported(importId, "2030-04-13", "2030-05-20", 1350, existingShop, data.food());
+            data.imported("2030-04-13", "2030-05-20", 1350, existingShop, data.food());
         } else {
             long id = data.manual("2030-04-13", 1350, existingShop);
             if (existing.equals("削除済み")) {
@@ -60,6 +59,7 @@ class EntryDuplicateTest extends WebTest {
         assertWarned(EntryRequest.expense(data.food()).with("shopName", "mihon"), false);
         assertWarned(EntryRequest.expense(data.food()).with("shopName", "Ｍｉｈｏｎ"), false);
         assertWarned(EntryRequest.expense(data.food()).with("shopName", "　Mihon "), true);
+        assertWarned(EntryRequest.expense(data.food()).with("shopName", "\u00A0Mihon\u00A0"), true);
     }
 
     // T-E23
@@ -67,8 +67,7 @@ class EntryDuplicateTest extends WebTest {
     void 警告に_同じ明細をすべて_備考と入力元も付けて出し_入力を残す() throws Exception {
         data.manual("2030-04-13", 1350, "見本青果店", data.food(), "朝の買い物");
         data.manual("2030-04-13", 1350, "見本青果店");
-        long importId = data.importOf("カードA", "2030-05");
-        data.imported(importId, "2030-04-13", "2030-05-20", 1350, "見本青果店", data.food());
+        data.imported("2030-04-13", "2030-05-20", 1350, "見本青果店", data.food());
 
         String html = assertWarned(EntryRequest.expense(data.food()), true);
 
@@ -86,13 +85,7 @@ class EntryDuplicateTest extends WebTest {
         data.manual("2030-04-13", 1350, "見本青果店");
 
         String html =
-                mockMvc.perform(
-                                EntryRequest.expense(data.food())
-                                        .without("paymentMethod")
-                                        .to("/entries"))
-                        .andReturn()
-                        .getResponse()
-                        .getContentAsString();
+                html(EntryRequest.expense(data.food()).without("paymentMethod").to("/entries"));
 
         assertThat(html).contains("支払方法を選んでください。").doesNotContain(WARNING);
     }

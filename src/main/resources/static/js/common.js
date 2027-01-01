@@ -1,6 +1,8 @@
 "use strict";
 
-/** JSONを取得する。通信できないときと、200以外のときは、同じ失敗として扱う。 */
+// すべての画面で使う処理。ほかのJavaScriptより先に読み込まれる
+
+/** JSONを取得する。通信できないときと、200以外のときは、同じ失敗として例外を投げる。 */
 async function fetchJson(url) {
     const response = await fetch(url);
     if (response.status !== 200) {
@@ -9,11 +11,21 @@ async function fetchJson(url) {
     return response.json();
 }
 
-/** 続けて押して二重に登録されるのを防ぐ。 */
+// --- フォームの送信 ---
+
+/** フォームのボタンを押せなくし、続けて押して二重に登録されるのを防ぐ。 */
 function disableButtons(form) {
     form.querySelectorAll("button").forEach((button) => {
         button.disabled = true;
         button.dataset.sending = "";
+    });
+}
+
+/** disableButtons で押せなくしたボタンを、元に戻す。 */
+function restoreButtons() {
+    document.querySelectorAll("[data-sending]").forEach((button) => {
+        button.disabled = false;
+        delete button.dataset.sending;
     });
 }
 
@@ -46,23 +58,29 @@ document.addEventListener("submit", (event) => {
     }
 });
 
-// 「戻る」で、送信した直後の画面がそのまま復元された場合
+// --- 画面を開いたとき ---
+
+/** 誤りのある最初の項目に移動し、画面の下のほうの誤りにも気づけるようにする。選択肢の並びでは、隠れて使えないものを除いた最初のものに移る。 */
+function focusFirstInvalid() {
+    const invalid = document.querySelector("[aria-invalid]");
+    if (!invalid) {
+        return;
+    }
+    const input = invalid.matches("input, textarea") ? invalid : invalid.querySelector("input:enabled");
+    input?.focus();
+}
+
+// 先に移動すると、その後に画面ごとのJavaScriptが項目を隠したときに、フォーカスが外れる。隠し終わるまで待つ
+document.addEventListener("DOMContentLoaded", focusFirstInvalid);
+
+// 「戻る」で、送信した直後の画面がそのまま復元された場合。ボタンは押せないままで、一覧の内容も古いため、直す
 window.addEventListener("pageshow", (event) => {
     if (!event.persisted) {
         return;
     }
     if (document.querySelector("[data-reload-on-back]")) {
         location.reload();
-        return;
+    } else {
+        restoreButtons();
     }
-    document.querySelectorAll("[data-sending]").forEach((button) => {
-        button.disabled = false;
-        delete button.dataset.sending;
-    });
 });
-
-// 誤りのある最初の項目に移動する。画面の下のほうの誤りに気づけるようにするため
-const invalid = document.querySelector("[aria-invalid]");
-if (invalid) {
-    (invalid.matches("input, textarea") ? invalid : invalid.querySelector("input"))?.focus();
-}
