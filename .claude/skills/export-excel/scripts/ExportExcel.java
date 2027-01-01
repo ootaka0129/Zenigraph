@@ -1,3 +1,5 @@
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
 import java.io.FileDescriptor;
 import java.io.FileOutputStream;
 import java.io.IOException;
@@ -11,11 +13,13 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -23,6 +27,7 @@ import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
+import javax.imageio.ImageIO;
 
 /**
  * doc/ のMarkdownを、資料ごとに1つのExcelファイルにする。
@@ -100,6 +105,9 @@ public class ExportExcel {
         for (Path file : files) {
             List<Block> blocks = Markdown.parse(Files.readAllLines(file));
             sheets.add(contentSheet(document, file, blocks));
+        }
+        if (document == Document.BASIC) {
+            mockSheet(files.size() + 1).ifPresent(sheets::add);
         }
         sheets.add(0, coverSheet(document, sheets));
         Path output = unusedPath(document.title + "_" + TODAY);
@@ -264,6 +272,12 @@ public class ExportExcel {
     /** リンク。targetは、外のURLか「#シート名」 */
     record Link(String ref, String target) {}
 
+    /** 貼り付ける画像。rowは上端の行、widthとheightは表示する大きさ（ピクセル） */
+    record Picture(String name, byte[] png, int row, int width, int height) {}
+
+    /** 高さを決めていない行（15ポイント）の、画面での高さ */
+    static final int DEFAULT_ROW_PIXELS = 20;
+
     /** 1枚のシート。A列は余白で、中身はB列（番号は1）から始まる */
     static class Sheet {
         final String name;
@@ -272,6 +286,10 @@ public class ExportExcel {
         final List<String> merges = new ArrayList<>();
         final List<Link> links = new ArrayList<>();
         final List<String> resultRanges = new ArrayList<>();
+        final List<Picture> pictures = new ArrayList<>();
+        /** この番号の行の後で、印刷のページを変える */
+        final List<Integer> pageBreaks = new ArrayList<>();
+        boolean isPortrait;
 
         Sheet(String name, int[] widths) {
             this.name = name;
@@ -284,6 +302,14 @@ public class ExportExcel {
 
         int nextRow() {
             return rows.size() + 1;
+        }
+
+        /** 画像を貼り、その高さの分だけ行を空ける */
+        void addPicture(String name, byte[] png, int width, int height) {
+            pictures.add(new Picture(name, png, nextRow(), width, height));
+            for (int y = 0; y < height; y += DEFAULT_ROW_PIXELS) {
+                blank();
+            }
         }
 
         void blank() {
@@ -516,6 +542,175 @@ public class ExportExcel {
                 .sum();
     }
 
+    // ---- 画面のモック ----
+
+    static final Path MOCK = Path.of("doc/02_basic_design/mock");
+
+    /** A4の縦の1ページに、見出しと一緒に収まる大きさ（ピクセル） */
+    static final int PICTURE_WIDTH = 880;
+    static final int PICTURE_HEIGHT = 1140;
+
+    /**
+     * 画面のモックを撮影して、1枚のシートにまとめる。画面の一覧は、モックのREADMEの表から取る。
+     *
+     * <p>撮影できないときは、理由を表示してシートを作らない。ほかの設計書は出力できるようにするため。
+     */
+    static Optional<Sheet> mockSheet(int number) throws IOException {
+        Optional<Path> browser = Browser.find();
+        if (browser.isEmpty()) {
+            System.err.println("画面のモックは入れていません（EdgeもChromeも見つからないため）");
+            return Optional.empty();
+        }
+        Sheet sheet = new Sheet("%02d_画面のモック".formatted(number), new int[] {2, 126});
+        sheet.isPortrait = true;
+        sheet.addLine(Style.TITLE, "画面のモック");
+        sheet.addLink("← 表紙に戻る", "#" + COVER);
+        sheet.addWide(Style.TEXT, 0, Markdown.inline("実装の前に作った見本。店名、金額、取り込み元は、すべて架空のもの。"));
+        Pattern screen = Pattern.compile("\\| *(.+?) *\\| *(.+?) *\\| *\\[(.+?\\.html)].*");
+        try (Browser camera = new Browser(browser.get())) {
+            for (String line : Files.readAllLines(MOCK.resolve("README.md"))) {
+                Matcher m = screen.matcher(line);
+                if (!m.matches()) {
+                    continue;
+                }
+                String title = (m.group(1).equals("-") ? "" : m.group(1) + " ") + m.group(2);
+                BufferedImage image = camera.capture(m.group(3));
+                double scale =
+                        Math.min((double) PICTURE_WIDTH / image.getWidth(), (double) PICTURE_HEIGHT / image.getHeight());
+                ByteArrayOutputStream png = new ByteArrayOutputStream();
+                ImageIO.write(image, "png", png);
+                sheet.blank();
+                if (!sheet.pictures.isEmpty()) {
+                    sheet.pageBreaks.add(sheet.nextRow() - 1);
+                }
+                sheet.addWide(Style.HEADING2, 0, List.of(new Run(title, false, false)));
+                sheet.addPicture(
+                        title, png.toByteArray(), (int) (image.getWidth() * scale), (int) (image.getHeight() * scale));
+            }
+        } catch (IOException e) {
+            System.err.println("画面のモックは入れていません（撮影に失敗: " + e.getMessage() + "）");
+            return Optional.empty();
+        }
+        return Optional.of(sheet);
+    }
+
+    /** PCにあるブラウザを画面に出さずに動かし、モックを撮影する */
+    static class Browser implements AutoCloseable {
+        private static final int WIDTH = 1200;
+        /** 1より大きくして、拡大しても文字が読めるようにする */
+        private static final double SCALE = 1.5;
+        private static final Pattern SIZE = Pattern.compile("data-size=\"(\\d+),(\\d+)\"");
+
+        private final Path program;
+        private final Path work = Files.createTempDirectory("zenigraph-mock");
+
+        /** モックを一時的なフォルダに写し、ページの高さを書き出す処理を足す。元のモックは変えない */
+        Browser(Path program) throws IOException {
+            this.program = program;
+            try (Stream<Path> files = Files.list(MOCK)) {
+                for (Path file : files.filter(Files::isRegularFile).toList()) {
+                    Path copy = Files.copy(file, work.resolve(file.getFileName().toString()));
+                    if (copy.toString().endsWith(".html")) {
+                        Files.writeString(copy, """
+                                <script>addEventListener("load", () => {
+                                  const root = document.documentElement;
+                                  root.dataset.size = root.scrollHeight + "," + innerHeight;
+                                });</script>""", StandardOpenOption.APPEND);
+                    }
+                }
+            }
+        }
+
+        /** 使えるブラウザを探す。WindowsにはEdgeが初めから入っている */
+        static Optional<Path> find() {
+            List<String> places = new ArrayList<>();
+            for (String folder : List.of("ProgramFiles(x86)", "ProgramFiles", "LocalAppData")) {
+                String root = System.getenv(folder);
+                if (root != null) {
+                    places.add(root + "/Microsoft/Edge/Application/msedge.exe");
+                    places.add(root + "/Google/Chrome/Application/chrome.exe");
+                }
+            }
+            places.add("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
+            places.add("/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge");
+            places.add("/usr/bin/google-chrome");
+            places.add("/usr/bin/chromium");
+            places.add("/opt/pw-browsers/chromium");
+            return places.stream().map(Path::of).filter(Files::isRegularFile).findFirst();
+        }
+
+        /** 1つの画面の、上から下までを撮影する */
+        BufferedImage capture(String file) throws IOException {
+            int trial = 800;
+            Matcher size = SIZE.matcher(run(file, trial, "--dump-dom"));
+            if (!size.find()) {
+                throw new IOException(file + " の高さが分からない");
+            }
+            int height = Integer.parseInt(size.group(1));
+            // 指定した高さから、ブラウザの枠の分が引かれることがあるため、足しておく
+            int frame = trial - Integer.parseInt(size.group(2));
+            Path png = work.resolve(file + ".png");
+            run(file, height + frame, "--screenshot=" + png);
+            BufferedImage image = Files.exists(png) ? ImageIO.read(png.toFile()) : null;
+            if (image == null) {
+                throw new IOException(file + " の画像ができない");
+            }
+            return image.getSubimage(0, 0, image.getWidth(), Math.min(image.getHeight(), (int) (height * SCALE)));
+        }
+
+        private String run(String file, int height, String action) throws IOException {
+            List<String> command = new ArrayList<>(List.of(
+                    program.toString(),
+                    "--headless",
+                    "--disable-gpu",
+                    "--hide-scrollbars",
+                    "--no-first-run",
+                    "--lang=ja",
+                    // モックは手元のファイルだけで表示できる。ブラウザ自身の更新の確認なども含め、外と通信させない
+                    "--disable-background-networking",
+                    "--disable-component-update",
+                    "--host-resolver-rules=MAP * ~NOTFOUND",
+                    "--no-proxy-server",
+                    // 普段使っているブラウザの設定や、開いている画面に影響しないようにする
+                    "--user-data-dir=" + work.resolve("profile"),
+                    "--force-device-scale-factor=" + SCALE,
+                    "--window-size=" + WIDTH + "," + height,
+                    "--virtual-time-budget=2000",
+                    action));
+            if (System.getProperty("user.name").equals("root")) {
+                // クラウドの環境では管理者で動くため、付けないとブラウザが起動しない。開くのは手元のモックだけ
+                command.add("--no-sandbox");
+            }
+            command.add(work.resolve(file).toUri().toString());
+            Path output = work.resolve("output.txt");
+            ProcessBuilder builder = new ProcessBuilder(command)
+                    .redirectOutput(output.toFile())
+                    .redirectError(ProcessBuilder.Redirect.DISCARD);
+            // Linuxでは、日付やファイルの欄を日本語にするために必要
+            builder.environment().put("LANGUAGE", "ja");
+            Process process = builder.start();
+            try {
+                if (!process.waitFor(30, TimeUnit.SECONDS)) {
+                    throw new IOException(file + " の撮影が30秒で終わらない");
+                }
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new IOException("撮影が中断された", e);
+            } finally {
+                process.destroy();
+            }
+            return Files.readString(output);
+        }
+
+        /** 一時的なフォルダを消す。ブラウザが使っていて消せないファイルは、OSの片付けに任せる */
+        @Override
+        public void close() throws IOException {
+            try (Stream<Path> files = Files.walk(work)) {
+                files.sorted(Comparator.reverseOrder()).forEach(path -> path.toFile().delete());
+            }
+        }
+    }
+
     // ---- xlsxの書き出し ----
 
     static class Xlsx {
@@ -523,11 +718,18 @@ public class ExportExcel {
         private static final String MAIN = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
         private static final String REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
         private static final String PACKAGE = "http://schemas.openxmlformats.org/package/2006/";
+        private static final String DRAWING_TYPE = "<Override PartName=\"/xl/drawings/drawing%d.xml\" "
+                + "ContentType=\"application/vnd.openxmlformats-officedocument.drawing+xml\"/>";
+
+        /** シートから画像の置き場所を指す番号。リンクの番号と重ならない大きな数にする */
+        private static final int DRAWING_ID = 9999;
+
         private static final String FONT = "游ゴシック";
         private static final String CODE_FONT = "ＭＳ ゴシック";
 
         static void write(ZipOutputStream zip, List<Sheet> sheets) throws IOException {
             Map<String, String> parts = new LinkedHashMap<>();
+            Map<String, byte[]> pictures = new LinkedHashMap<>();
             StringBuilder types = new StringBuilder();
             StringBuilder names = new StringBuilder();
             StringBuilder relations = new StringBuilder();
@@ -537,9 +739,21 @@ public class ExportExcel {
                 names.append("<sheet name=\"%s\" sheetId=\"%d\" r:id=\"rId%d\"/>".formatted(escape(sheet.name), i, i));
                 relations.append(relation(i, "worksheet", "worksheets/sheet" + i + ".xml", ""));
                 parts.put("xl/worksheets/sheet" + i + ".xml", sheet(sheet, i == 1));
-                String links = externalLinks(sheet);
-                if (!links.isEmpty()) {
-                    parts.put("xl/worksheets/_rels/sheet" + i + ".xml.rels", relations(links));
+                String related = externalLinks(sheet);
+                if (!sheet.pictures.isEmpty()) {
+                    related += relation(DRAWING_ID, "drawing", "../drawings/drawing" + i + ".xml", "");
+                    types.append(DRAWING_TYPE.formatted(i));
+                    parts.put("xl/drawings/drawing" + i + ".xml", drawing(sheet.pictures));
+                    StringBuilder images = new StringBuilder();
+                    for (int p = 1; p <= sheet.pictures.size(); p++) {
+                        String image = "media/image" + i + "_" + p + ".png";
+                        images.append(relation(p, "image", "../" + image, ""));
+                        pictures.put("xl/" + image, sheet.pictures.get(p - 1).png);
+                    }
+                    parts.put("xl/drawings/_rels/drawing" + i + ".xml.rels", relations(images.toString()));
+                }
+                if (!related.isEmpty()) {
+                    parts.put("xl/worksheets/_rels/sheet" + i + ".xml.rels", relations(related));
                 }
             }
             relations.append(relation(sheets.size() + 1, "styles", "styles.xml", ""));
@@ -552,16 +766,44 @@ public class ExportExcel {
             put(zip, "[Content_Types].xml", """
                     <Types xmlns="%scontent-types"><Default Extension="rels" \
                     ContentType="application/vnd.openxmlformats-package.relationships+xml"/>\
-                    <Default Extension="xml" ContentType="application/xml"/>%s%s%s</Types>"""
+                    <Default Extension="xml" ContentType="application/xml"/>\
+                    <Default Extension="png" ContentType="image/png"/>%s%s%s</Types>"""
                     .formatted(PACKAGE, type("/xl/workbook.xml", "sheet.main"), type("/xl/styles.xml", "styles"), types));
             for (Map.Entry<String, String> part : parts.entrySet()) {
                 put(zip, part.getKey(), part.getValue());
             }
+            for (Map.Entry<String, byte[]> picture : pictures.entrySet()) {
+                put(zip, picture.getKey(), picture.getValue());
+            }
+        }
+
+        /** 画像の置き場所。大きさの単位は、1ピクセルを9525とする決まり */
+        private static String drawing(List<Picture> pictures) {
+            StringBuilder xml = new StringBuilder("""
+                    <xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" \
+                    xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="%s">""".formatted(REL));
+            for (int i = 1; i <= pictures.size(); i++) {
+                Picture picture = pictures.get(i - 1);
+                String size = "cx=\"%d\" cy=\"%d\"".formatted(picture.width * 9525L, picture.height * 9525L);
+                xml.append("""
+                        <xdr:oneCellAnchor><xdr:from><xdr:col>1</xdr:col><xdr:colOff>0</xdr:colOff>\
+                        <xdr:row>%d</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from><xdr:ext %s/><xdr:pic>\
+                        <xdr:nvPicPr><xdr:cNvPr id="%d" name="%s" descr="%4$s"/><xdr:cNvPicPr/></xdr:nvPicPr>\
+                        <xdr:blipFill><a:blip r:embed="rId%5$d"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill>\
+                        <xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext %2$s/></a:xfrm>\
+                        <a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/>\
+                        </xdr:oneCellAnchor>""".formatted(picture.row - 1, size, i + 1, escape(picture.name), i));
+            }
+            return xml.append("</xdr:wsDr>").toString();
         }
 
         private static void put(ZipOutputStream zip, String name, String xml) throws IOException {
+            put(zip, name, (HEADER + xml).getBytes(StandardCharsets.UTF_8));
+        }
+
+        private static void put(ZipOutputStream zip, String name, byte[] content) throws IOException {
             zip.putNextEntry(new ZipEntry(name));
-            zip.write((HEADER + xml).getBytes(StandardCharsets.UTF_8));
+            zip.write(content);
             zip.closeEntry();
         }
 
@@ -626,9 +868,19 @@ public class ExportExcel {
             }
             xml.append("</hyperlinks>");
             xml.append("<pageMargins left=\"0.4\" right=\"0.4\" top=\"0.5\" bottom=\"0.6\" header=\"0.3\" footer=\"0.3\"/>");
-            // A4の横。幅は1ページに収め、縦は必要なだけ使う
-            xml.append("<pageSetup paperSize=\"9\" orientation=\"landscape\" fitToWidth=\"1\" fitToHeight=\"0\"/>");
+            // A4。幅は1ページに収め、縦は必要なだけ使う
+            xml.append("<pageSetup paperSize=\"9\" orientation=\"%s\" fitToWidth=\"1\" fitToHeight=\"0\"/>"
+                    .formatted(sheet.isPortrait ? "portrait" : "landscape"));
             xml.append("<headerFooter><oddFooter>&amp;L&amp;A&amp;R&amp;P / &amp;N</oddFooter></headerFooter>");
+            if (!sheet.pageBreaks.isEmpty()) {
+                int count = sheet.pageBreaks.size();
+                xml.append("<rowBreaks count=\"%d\" manualBreakCount=\"%1$d\">".formatted(count));
+                sheet.pageBreaks.forEach(r -> xml.append("<brk id=\"%d\" max=\"16383\" man=\"1\"/>".formatted(r)));
+                xml.append("</rowBreaks>");
+            }
+            if (!sheet.pictures.isEmpty()) {
+                xml.append("<drawing r:id=\"rId" + DRAWING_ID + "\"/>");
+            }
             return xml.append("</worksheet>").toString();
         }
 
