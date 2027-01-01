@@ -6,6 +6,7 @@
 |---|---|---|
 | [settings.json](settings.json) | プロジェクト共通の設定 | する |
 | [agents/requirements-analyst.md](agents/requirements-analyst.md) | 要件定義用のエージェント | する |
+| [agents/system-designer.md](agents/system-designer.md) | 設計用のエージェント | する |
 | [agents/code-reviewer.md](agents/code-reviewer.md) | コードレビュー用のエージェント | する |
 | `settings.local.json` | 個人用の設定（必要な人だけ作成） | しない |
 
@@ -24,6 +25,15 @@ Claude Codeで次のように依頼します。
 - 「requirements-analyst で、要件定義書に矛盾や漏れがないか確認して」
 
 [要件定義書](../doc/01_requirements/requirements.md)を更新し、確認が必要な質問をまとめて返します。要件を決定するのは人です。
+
+## 設計エージェントの使い方
+
+Claude Codeで次のように依頼します。
+
+- 「system-designer で、CSVの取り込みの詳細設計を作って」
+- 「system-designer で、画面設計とテーブル設計に食い違いがないか確認して」
+
+[設計書](../doc/02_basic_design/README.md)を更新し、判断の理由と確認が必要な質問を返します。要件は変更しません。設計を決定するのは人です。
 
 ## レビューエージェントの使い方
 
