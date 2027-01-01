@@ -16,6 +16,17 @@ coverage/
 *.sqlite
 *.sqlite3
 *.db
+*.sqlite-*
+*.sqlite3-*
+*.db-*
+
+# Statement files (may contain personal data)
+*.[cC][sS][vV]
+*.[tT][sS][vV]
+*.[xX][lL][sS]
+*.[xX][lL][sS][xX]
+*.[xX][lL][sS][mM]
+*.[pP][dD][fF]
 
 # OS / editor
 .DS_Store

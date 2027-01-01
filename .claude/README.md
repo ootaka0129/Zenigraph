@@ -5,6 +5,7 @@
 | ファイル | 用途 | Git管理 |
 |---|---|---|
 | [settings.json](settings.json) | プロジェクト共通の設定 | する |
+| [agents/requirements-analyst.md](agents/requirements-analyst.md) | 要件定義用のエージェント | する |
 | [agents/code-reviewer.md](agents/code-reviewer.md) | コードレビュー用のエージェント | する |
 | `settings.local.json` | 個人用の設定（必要な人だけ作成） | しない |
 
@@ -14,6 +15,15 @@ Claudeへの作業ルールは [CLAUDE.md](../CLAUDE.md) に書きます。
 
 - `git push` の前に確認を求める
 - すべての階層で、`.env`、`.env.local`、`.env.*.local` と、環境別の `.env.development`、`.env.test`、`.env.staging`、`.env.production` の読み取りを禁止する（`.env.example` は読み取り可）
+
+## 要件定義エージェントの使い方
+
+Claude Codeで次のように依頼します。
+
+- 「requirements-analyst で、〇〇の機能を要件に追加して」
+- 「requirements-analyst で、要件定義書に矛盾や漏れがないか確認して」
+
+[要件定義書](../doc/01_requirements/requirements.md)を更新し、確認が必要な質問をまとめて返します。要件を決定するのは人です。
 
 ## レビューエージェントの使い方
 
