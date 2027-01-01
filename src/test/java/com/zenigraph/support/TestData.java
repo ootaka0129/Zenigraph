@@ -5,7 +5,7 @@ import java.util.List;
 import org.springframework.boot.test.context.TestComponent;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
-/** テスト用のデータベースの片付けと、架空の明細の用意。 */
+/** テスト用のデータベースの片付けと、架空の明細と取り込み元の用意。 */
 @TestComponent
 public class TestData {
 
@@ -123,21 +123,60 @@ public class TestData {
     }
 
     private long createImport(LocalDate paymentMonth) {
-        long sourceId =
-                jdbc.sql(
-                                """
-                                INSERT INTO import_sources (name, charset, skip_head_rows, has_header_row,
-                                    skip_tail_rows, has_total_row, date_column, amount_column, shop_column, expense_sign)
-                                VALUES ('カードA', 'UTF-8', 0, true, 0, false, 1, 2, 3, 'PLUS')
-                                RETURNING id
-                                """)
-                        .query(Long.class)
-                        .single();
+        long sourceId = source("カードA");
         return jdbc.sql(
                         "INSERT INTO imports (import_source_id, payment_month) VALUES (?, ?) RETURNING id")
                 .params(sourceId, paymentMonth)
                 .query(Long.class)
                 .single();
+    }
+
+    /** 締め日と除外条件のない取り込み元。 */
+    public long source(String name) {
+        return jdbc.sql(
+                        """
+                        INSERT INTO import_sources (name, charset, skip_head_rows, has_header_row,
+                            skip_tail_rows, has_total_row, date_column, amount_column, shop_column, expense_sign)
+                        VALUES (?, 'UTF-8', 0, true, 0, false, 1, 2, 3, 'PLUS')
+                        RETURNING id
+                        """)
+                .param(name)
+                .query(Long.class)
+                .single();
+    }
+
+    /** 最後に登録した取り込み元の id。 */
+    public long lastSourceId() {
+        return jdbc.sql("SELECT max(id) FROM import_sources").query(Long.class).single();
+    }
+
+    /** 取り込み元の件数。 */
+    public long sourceCount() {
+        return jdbc.sql("SELECT count(*) FROM import_sources").query(Long.class).single();
+    }
+
+    /** 1件の取り込み元を、項目を「|」でつないだ1行で返す。順番はテーブルの列と同じ。 */
+    public String sourceRow(long id) {
+        return jdbc.sql(
+                        """
+                        SELECT concat_ws('|', name, charset, skip_head_rows, has_header_row::text, skip_tail_rows,
+                            has_total_row::text, date_column, amount_column, shop_column, expense_sign,
+                            coalesce(closing_day::text, 'NULL'), coalesce(payment_month_offset::text, 'NULL'),
+                            coalesce(payment_day::text, 'NULL'))
+                        FROM import_sources WHERE id = ?
+                        """)
+                .param(id)
+                .query(String.class)
+                .single();
+    }
+
+    /** 取り込み元の除外条件を、登録した順に返す。 */
+    public List<String> keywords(long sourceId) {
+        return jdbc.sql(
+                        "SELECT keyword FROM import_exclusions WHERE import_source_id = ? ORDER BY id")
+                .param(sourceId)
+                .query(String.class)
+                .list();
     }
 
     /** 明細を、削除した状態にする。行は残る。 */

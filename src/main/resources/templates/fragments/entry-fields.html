@@ -30,12 +30,6 @@
     <span th:replace="~{fragments/layout :: fieldError('note')}"></span>
 </div>
 
-<!--/* 登録か保存のボタンと、一覧に戻るリンク。submitKey: ボタンの文言のキー */-->
-<div class="field inline" th:fragment="actions(submitKey)">
-    <button class="btn" th:text="#{${submitKey}}">保存する</button>
-    <a th:href="@{${backUrl}}" th:text="#{common.backToList}">一覧に戻る</a>
-</div>
-
 <!--/* 元の一覧に戻るための値。編集と削除で、一覧の絞り込みを隠し項目として送る */-->
 <th:block th:fragment="listFilter(month, basis, categoryId)">
     <input type="hidden" name="listMonth" th:value="${month}">

@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+<!--/* 取り込み元の設定の画面で、くり返し使う部品。th:object を付けた form の中で使う */-->
+
+<!--/* 行数と列の番号の項目。field: 項目の名前、min: 入力できる最小の値、required: 「必須」と表示するか。初めから値が入っている項目には表示しない */-->
+<div class="field" th:fragment="numberField(field, min, required)">
+    <b><label th:for="${field}" th:text="#{${'source.' + field + '.label'}}"></label><span class="req" th:if="${required}" th:text="#{common.required}">必須</span></b>
+    <input class="t short" type="number" inputmode="numeric" th:min="${min}" th:field="*{__${field}__}"
+        th:aria-invalid="${#fields.hasErrors(field)} ? 'true'"
+        th:aria-describedby="${#fields.hasErrors(field)} ? ${field + '-error'}">
+    <span th:replace="~{fragments/layout :: fieldError(${field})}"></span>
+</div>
+
+<!--/* 締め日、支払月、支払日の選択肢。field: 項目の名前、numbers: 選べる値、optionKey: 選択肢の文言のキー。
+       はじめの空の選択肢に項目の名前を出し、まだ選んでいないことが分かるようにする */-->
+<select th:fragment="closingSelect(field, numbers, optionKey)" th:field="*{__${field}__}"
+    th:aria-label="#{${'source.' + field + '.label'}}"
+    th:aria-invalid="${#fields.hasErrors(field)} ? 'true'"
+    th:aria-describedby="${#fields.hasErrors(field)} ? ${field + '-error'}">
+    <option value="" th:text="#{${'source.' + field + '.label'}}"></option>
+    <option th:each="number : ${numbers}" th:value="${number}" th:text="#{${optionKey}(${number})}"></option>
+</select>
+
+<!--/* 除外条件1件の入力欄と、削除のボタン。keyword: 初めに入れておく文字。
+       autocomplete: 欄の数が変わるため、「戻る」でブラウザが前の入力を復元すると、違う欄に入って条件が入れ替わる。復元させない */-->
+<div class="inline" th:fragment="keywordRow(keyword)">
+    <input class="t" type="text" name="keyword" maxlength="100" autocomplete="off" th:aria-label="#{source.keyword.label}" th:value="${keyword}">
+    <button type="button" class="link" th:text="#{source.keyword.remove}">削除</button>
+</div>
+</html>

@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org"
+    th:replace="~{fragments/layout :: page(${isNew ? 'source.form.newTitle' : 'source.form.editTitle'}, 'sources', ~{::main}, ~{::script})}">
+<head>
+    <script defer th:src="@{/js/source-form.js}"></script>
+</head>
+<body>
+<main>
+    <h1 th:text="${isNew} ? #{source.form.newTitle} : #{source.form.editTitle}">取り込み元の追加</h1>
+    <form id="source-form" method="post" novalidate th:action="@{${action}}" th:object="${sourceForm}">
+        <p class="note" th:unless="${isNew}" th:text="#{source.form.editNotice}"></p>
+
+        <section class="card">
+            <h2 th:text="#{source.form.name}">1. 名前</h2>
+            <div class="field">
+                <b><label for="name" th:text="#{source.name.label}">取り込み元の名前</label><span class="req" th:text="#{common.required}">必須</span></b>
+                <input class="t" type="text" maxlength="50" autocomplete="off" th:field="*{name}" th:placeholder="#{source.name.placeholder}"
+                    th:aria-invalid="${#fields.hasErrors('name')} ? 'true'"
+                    th:aria-describedby="${#fields.hasErrors('name')} ? 'name-error'">
+                <span th:replace="~{fragments/layout :: fieldError('name')}"></span>
+            </div>
+        </section>
+
+        <section class="card">
+            <h2 th:text="#{source.form.csv}">2. CSVの読み取り方</h2>
+            <p class="hint" id="csv-hint" th:text="#{source.preview.hint}"></p>
+            <!--/* name を付けない。付けると、フォームと一緒にCSVの情報が送られるため */-->
+            <div class="field">
+                <input class="t" type="file" id="csv-file" accept=".csv,text/csv" aria-describedby="csv-hint" th:aria-label="#{source.preview.file}">
+            </div>
+            <p class="error" id="preview-error" role="alert" hidden
+                th:data-too-large="#{source.preview.tooLarge}"
+                th:data-undecodable="#{source.preview.undecodable}"
+                th:data-broken-quote="#{source.preview.brokenQuote}"></p>
+            <div id="preview" hidden>
+                <!--/* 中身は source-form.js が作る。data- は、そのときに使う文言 */-->
+                <div class="tablewrap">
+                    <table class="preview" id="preview-table"
+                        th:data-row="#{source.preview.row}"
+                        th:data-kind="#{source.preview.kind}"
+                        th:data-column="#{source.preview.column}"
+                        th:data-omitted="#{source.preview.omitted}"
+                        th:data-date="#{source.preview.date}"
+                        th:data-shop="#{source.preview.shop}"
+                        th:data-amount="#{source.preview.amount}"
+                        th:data-skipped="#{source.preview.kind.skipped}"
+                        th:data-header="#{source.preview.kind.header}"
+                        th:data-total="#{source.preview.kind.total}"
+                        th:data-detail="#{source.preview.kind.detail}"></table>
+                </div>
+                <p class="hint" th:text="#{source.preview.legend}"></p>
+            </div>
+
+            <div class="grid">
+                <div>
+                    <div class="field">
+                        <b th:text="#{source.charset.label}">文字コード</b>
+                        <span th:replace="~{fragments/layout :: radioButtons('charset', ${charsets}, 'source.charset')}"></span>
+                        <span th:replace="~{fragments/layout :: fieldError('charset')}"></span>
+                    </div>
+                    <div th:replace="~{fragments/source-fields :: numberField('skipHeadRows', 0, false)}"></div>
+                    <div class="field">
+                        <b th:text="#{source.hasHeaderRow.label}">見出しの行</b>
+                        <span th:replace="~{fragments/layout :: radioButtons('hasHeaderRow', ${trueOrFalse}, 'source.hasHeaderRow')}"></span>
+                        <span th:replace="~{fragments/layout :: fieldError('hasHeaderRow')}"></span>
+                    </div>
+                    <div th:replace="~{fragments/source-fields :: numberField('skipTailRows', 0, false)}"></div>
+                    <div class="field">
+                        <b th:text="#{source.hasTotalRow.label}">合計の行</b>
+                        <span th:replace="~{fragments/layout :: radioButtons('hasTotalRow', ${trueOrFalse}, 'source.hasTotalRow')}"></span>
+                        <span th:replace="~{fragments/layout :: fieldError('hasTotalRow')}"></span>
+                    </div>
+                </div>
+                <div>
+                    <div th:replace="~{fragments/source-fields :: numberField('dateColumn', 1, true)}"></div>
+                    <div th:replace="~{fragments/source-fields :: numberField('shopColumn', 1, true)}"></div>
+                    <div th:replace="~{fragments/source-fields :: numberField('amountColumn', 1, true)}"></div>
+                    <div class="field">
+                        <b th:text="#{source.expenseSign.label}">支出の符号</b>
+                        <span th:replace="~{fragments/layout :: radioButtons('expenseSign', ${expenseSigns}, 'source.expenseSign')}"></span>
+                        <span th:replace="~{fragments/layout :: fieldError('expenseSign')}"></span>
+                    </div>
+                    <p class="hint" th:text="#{source.column.hint}"></p>
+                </div>
+            </div>
+        </section>
+
+        <section class="card">
+            <h2 th:text="#{source.form.closing}">3. 締め日と支払日</h2>
+            <div class="field">
+                <span th:replace="~{fragments/layout :: radioButtons('hasClosingDay', ${trueOrFalse}, 'source.hasClosingDay')}"></span>
+                <span th:replace="~{fragments/layout :: fieldError('hasClosingDay')}"></span>
+            </div>
+            <!--/* 理由は3つの項目で1つだけ表示するため、誤りのある最初の項目を選ぶ */-->
+            <div class="field" id="closing-fields" th:with="invalidField=${#fields.hasErrors('closingDay') ? 'closingDay'
+                    : #fields.hasErrors('paymentMonthOffset') ? 'paymentMonthOffset'
+                    : #fields.hasErrors('paymentDay') ? 'paymentDay' : null}">
+                <div class="inline">
+                    <select th:replace="~{fragments/source-fields :: closingSelect('closingDay', ${#numbers.sequence(1, 31)}, 'source.closing.day')}"></select>
+                    <span th:text="#{source.closing.afterClosingDay}">締め、</span>
+                    <select th:replace="~{fragments/source-fields :: closingSelect('paymentMonthOffset', ${#numbers.sequence(0, 12)}, 'source.closing.month')}"></select>
+                    <span th:text="#{source.closing.afterMonth}">の</span>
+                    <select th:replace="~{fragments/source-fields :: closingSelect('paymentDay', ${#numbers.sequence(1, 31)}, 'source.closing.day')}"></select>
+                    <span th:text="#{source.closing.afterPaymentDay}">払い</span>
+                </div>
+                <th:block th:if="${invalidField}">
+                    <span th:replace="~{fragments/layout :: fieldError(${invalidField})}"></span>
+                </th:block>
+                <p class="hint" id="closing-example" hidden
+                    th:data-text="#{source.example.text}" th:data-date="#{source.example.date}"></p>
+            </div>
+            <p class="hint" id="no-closing-hint" hidden th:text="#{source.closing.noneHint}"></p>
+        </section>
+
+        <section class="card">
+            <h2 th:text="#{source.form.keywords}">4. 取り込まない行</h2>
+            <p class="hint" th:text="#{source.keyword.hint}"></p>
+            <div class="field stack" id="keywords" role="group" th:aria-label="#{source.form.keywords}"
+                th:aria-invalid="${#fields.hasErrors('keywords')} ? 'true'"
+                th:aria-describedby="${#fields.hasErrors('keywords')} ? 'keywords-error'">
+                <th:block th:each="keyword : *{keywords}">
+                    <div th:replace="~{fragments/source-fields :: keywordRow(${keyword})}"></div>
+                </th:block>
+                <th:block th:if="*{keywords.empty}">
+                    <div th:replace="~{fragments/source-fields :: keywordRow('')}"></div>
+                </th:block>
+            </div>
+            <span th:replace="~{fragments/layout :: fieldError('keywords')}"></span>
+            <p><button type="button" class="btn sub" id="add-keyword" th:text="#{source.keyword.add}">＋ 条件を追加する</button></p>
+            <!--/* 「条件を追加する」を押すたびに、source-form.js が複製する空の入力欄 */-->
+            <template id="keyword-template">
+                <div th:replace="~{fragments/source-fields :: keywordRow('')}"></div>
+            </template>
+        </section>
+
+        <div th:replace="~{fragments/layout :: actions('source.form.save')}"></div>
+    </form>
+</main>
+</body>
+</html>

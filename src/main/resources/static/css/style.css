@@ -393,6 +393,12 @@ option {
     gap: 0 16px;
 }
 
+.grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 20px;
+}
+
 .form .seg span {
     padding: 8px 22px;
 }
@@ -479,6 +485,10 @@ option {
 @media(max-width:760px) {
     main {
         padding: 16px;
+    }
+
+    .grid {
+        grid-template-columns: minmax(0, 1fr);
     }
 
     .top>div {
@@ -614,8 +624,40 @@ dialog::backdrop {
     align-items: center;
 }
 
-.row select {
+.row select,
+.inline select,
+.inline input.t {
     width: auto;
+}
+
+input.short {
+    width: 110px;
+}
+
+/* 列の多い表だけを横に動かし、画面がはみ出すのを防ぐ */
+.tablewrap {
+    overflow-x: auto;
+}
+
+/* 取り込み元の設定で、CSVの中身を見せる表 */
+.preview {
+    margin-top: 12px;
+    font-size: .86rem;
+}
+
+.preview th,
+.preview td {
+    padding: 4px 8px;
+    border: 1px solid var(--line);
+    white-space: nowrap;
+}
+
+.preview .selected {
+    background: var(--soft);
+}
+
+.preview .skipped td {
+    color: var(--sub);
 }
 
 .hint.count {

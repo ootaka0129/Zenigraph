@@ -152,7 +152,7 @@ Zenigraphを使って家計をつけるときに、**いつ、何を、どうす
 | 機能 | 状態 |
 |---|---|
 | 明細の手入力、一覧、編集、削除（§4） | 使える |
-| 取り込み元の設定（§3） | 準備中（[#12](https://github.com/ootaka0129/Zenigraph/issues/12)） |
+| 取り込み元の設定（§3） | 使える |
 | CSVの取り込み、履歴、取り消し（§5） | これから作る（[#13](https://github.com/ootaka0129/Zenigraph/issues/13)） |
 | ホームの集計とグラフ（§6） | これから作る（[#14](https://github.com/ootaka0129/Zenigraph/issues/14)） |
 

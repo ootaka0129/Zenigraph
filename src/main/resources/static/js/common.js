@@ -66,7 +66,7 @@ function focusFirstInvalid() {
     if (!invalid) {
         return;
     }
-    const input = invalid.matches("input, textarea") ? invalid : invalid.querySelector("input:enabled");
+    const input = invalid.matches("input, select, textarea") ? invalid : invalid.querySelector("input:enabled");
     input?.focus();
 }
 

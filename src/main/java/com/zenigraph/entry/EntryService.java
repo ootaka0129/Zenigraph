@@ -4,11 +4,11 @@ import com.zenigraph.category.Category;
 import com.zenigraph.category.CategoryService;
 import com.zenigraph.category.EntryType;
 import com.zenigraph.common.InputText;
+import com.zenigraph.common.NotFound;
 import java.time.YearMonth;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Predicate;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.Errors;
@@ -39,7 +39,7 @@ public class EntryService {
      */
     public List<Entry> findByMonth(YearMonth month, Basis basis, Long categoryId) {
         if (categoryId != null && !categoryService.exists(categoryId)) {
-            throw notFound();
+            throw NotFound.exception();
         }
         return entryMapper.findByPeriod(
                 basis, month.atDay(1), month.plusMonths(1).atDay(1), categoryId);
@@ -51,7 +51,7 @@ public class EntryService {
      * @throws ResponseStatusException 存在しないか、削除済みのとき（404）
      */
     public Entry get(long id) {
-        return entryMapper.findById(id).orElseThrow(EntryService::notFound);
+        return entryMapper.findById(id).orElseThrow(NotFound::exception);
     }
 
     /**
@@ -96,8 +96,8 @@ public class EntryService {
         if (!errors.hasFieldErrors("entryType")) {
             validateCategory(form.getCategoryId(), form.getEntryType(), errors);
         }
-        validateLongNumber("shopName", form.getShopName(), errors);
-        validateLongNumber("note", form.getNote(), errors);
+        InputText.rejectLongNumber("shopName", form.getShopName(), errors);
+        InputText.rejectLongNumber("note", form.getNote(), errors);
 
         if (errors.hasErrors() || form.getNote() != null) {
             return List.of();
@@ -108,7 +108,7 @@ public class EntryService {
     /** CSVの明細の入力内容を確認し、誤りを {@code errors} に加える。同じ明細の警告は手入力だけの決まりのため、確認しない。 */
     public void validate(ImportedEntryForm form, Errors errors) {
         validateCategory(form.getCategoryId(), EntryType.EXPENSE, errors);
-        validateLongNumber("note", form.getNote(), errors);
+        InputText.rejectLongNumber("note", form.getNote(), errors);
     }
 
     /** 確認の済んだ手入力の明細を登録する。店名とカテゴリの組み合わせは、カテゴリを変更したときだけ記録する決まりのため、ここでは記録しない。 */
@@ -126,7 +126,7 @@ public class EntryService {
     @Transactional
     public void updateManual(long id, EntryForm form) {
         Entry before = getManual(id);
-        requireUpdated(entryMapper.updateManual(id, form));
+        NotFound.throwIfNoneUpdated(entryMapper.updateManual(id, form));
 
         boolean staysExpense =
                 before.entryType() == EntryType.EXPENSE && form.getEntryType() == EntryType.EXPENSE;
@@ -145,7 +145,7 @@ public class EntryService {
     @Transactional
     public void updateImported(long id, ImportedEntryForm form) {
         Entry before = getImported(id);
-        requireUpdated(entryMapper.updateImported(id, form));
+        NotFound.throwIfNoneUpdated(entryMapper.updateImported(id, form));
         recordCategoryChange(before, before.shopName(), form.getCategoryId());
     }
 
@@ -157,7 +157,7 @@ public class EntryService {
      */
     public Entry deleteManual(long id) {
         Entry entry = getManual(id);
-        requireUpdated(entryMapper.deleteManual(id));
+        NotFound.throwIfNoneUpdated(entryMapper.deleteManual(id));
         return entry;
     }
 
@@ -169,7 +169,7 @@ public class EntryService {
     private Entry getMatching(long id, Predicate<Entry> condition) {
         Entry entry = get(id);
         if (!condition.test(entry)) {
-            throw notFound();
+            throw NotFound.exception();
         }
         return entry;
     }
@@ -195,13 +195,6 @@ public class EntryService {
         }
     }
 
-    /** カード番号のような長い数字がないことを確認する。文字数などの誤りがすでにあれば、重ねて加えない。 */
-    private static void validateLongNumber(String field, String value, Errors errors) {
-        if (!errors.hasFieldErrors(field) && InputText.hasLongNumber(value)) {
-            errors.rejectValue(field, "common.longNumber");
-        }
-    }
-
     /**
      * カテゴリが変わり、店名もあるときだけ、店名とカテゴリの組み合わせを記録する。次のCSVの取り込みで、同じ店名の明細に割り当てるために使う。
      *
@@ -213,17 +206,5 @@ public class EntryService {
         if (before.categoryId() != categoryId && shopName != null) {
             categoryService.recordShopCategory(shopName, categoryId);
         }
-    }
-
-    /** 更新した件数が0件なら404にする。明細を取得した後に、別のタブで削除された場合に起こる。 */
-    private static void requireUpdated(int count) {
-        if (count == 0) {
-            throw notFound();
-        }
-    }
-
-    /** 404にする例外を作る。 */
-    private static ResponseStatusException notFound() {
-        return new ResponseStatusException(HttpStatus.NOT_FOUND);
     }
 }

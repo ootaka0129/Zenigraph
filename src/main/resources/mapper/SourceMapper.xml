@@ -1,0 +1,164 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zenigraph.source.SourceMapper">
+
+    <!-- 締め日、支払月、支払日をまとめて PaymentSchedule にする。自動の対応付けでは、record の中の record を作れないため、項目をすべて書く。
+         javaType は、合うコンストラクターを探すために必要。「_」の付くものは、null にならない基本型を表す -->
+    <resultMap id="importSource" type="com.zenigraph.source.ImportSource">
+        <constructor>
+            <idArg name="id" column="id" javaType="_long"/>
+            <arg name="name" column="name" javaType="string"/>
+            <arg name="charset" column="charset" javaType="string"/>
+            <arg name="skipHeadRows" column="skip_head_rows" javaType="_int"/>
+            <arg name="hasHeaderRow" column="has_header_row" javaType="_boolean"/>
+            <arg name="skipTailRows" column="skip_tail_rows" javaType="_int"/>
+            <arg name="hasTotalRow" column="has_total_row" javaType="_boolean"/>
+            <arg name="dateColumn" column="date_column" javaType="_int"/>
+            <arg name="amountColumn" column="amount_column" javaType="_int"/>
+            <arg name="shopColumn" column="shop_column" javaType="_int"/>
+            <arg name="expenseSign" column="expense_sign" javaType="com.zenigraph.source.ExpenseSign"/>
+            <arg name="paymentSchedule" resultMap="paymentSchedule" javaType="com.zenigraph.source.PaymentSchedule"/>
+        </constructor>
+    </resultMap>
+
+    <!-- 3つの列がすべて空なら、PaymentSchedule は作られず null になる。一部だけが空の行は、テーブルの制約で保存できない -->
+    <resultMap id="paymentSchedule" type="com.zenigraph.source.PaymentSchedule">
+        <constructor>
+            <arg name="closingDay" column="closing_day" javaType="_int"/>
+            <arg name="paymentMonthOffset" column="payment_month_offset" javaType="_int"/>
+            <arg name="paymentDay" column="payment_day" javaType="_int"/>
+        </constructor>
+    </resultMap>
+
+    <sql id="selectSource">
+        SELECT
+            s.id,
+            s.name,
+            s.charset,
+            s.skip_head_rows,
+            s.has_header_row,
+            s.skip_tail_rows,
+            s.has_total_row,
+            s.date_column,
+            s.amount_column,
+            s.shop_column,
+            s.expense_sign,
+            s.closing_day,
+            s.payment_month_offset,
+            s.payment_day
+        FROM
+            import_sources s
+    </sql>
+
+    <select id="findAll" resultMap="importSource">
+        <include refid="selectSource"/>
+        ORDER BY
+            s.id
+    </select>
+
+    <select id="findById" resultMap="importSource">
+        <include refid="selectSource"/>
+        WHERE
+            s.id = #{id}
+    </select>
+
+    <select id="existsByName" resultType="boolean">
+        SELECT
+            count(*) &gt; 0
+        FROM
+            import_sources s
+        WHERE
+            s.name = #{name}
+        <if test="excludedId != null">
+            AND s.id &lt;&gt; #{excludedId}
+        </if>
+    </select>
+
+    <!-- 登録した行の id を RETURNING で受け取るため、insert ではなく select で書く。
+         affectData と flushCache は、検索ではなく更新として扱わせるために付ける -->
+    <select id="insert" resultType="long" affectData="true" flushCache="true">
+        INSERT INTO import_sources (
+            name,
+            charset,
+            skip_head_rows,
+            has_header_row,
+            skip_tail_rows,
+            has_total_row,
+            date_column,
+            amount_column,
+            shop_column,
+            expense_sign,
+            closing_day,
+            payment_month_offset,
+            payment_day
+        )
+        VALUES (
+            #{name},
+            #{charset},
+            #{skipHeadRows},
+            #{hasHeaderRow},
+            #{skipTailRows},
+            #{hasTotalRow},
+            #{dateColumn},
+            #{amountColumn},
+            #{shopColumn},
+            #{expenseSign},
+            #{closingDay,jdbcType=INTEGER},
+            #{paymentMonthOffset,jdbcType=INTEGER},
+            #{paymentDay,jdbcType=INTEGER}
+        )
+        RETURNING
+            id
+    </select>
+
+    <update id="update">
+        UPDATE import_sources
+        SET
+            name = #{form.name},
+            charset = #{form.charset},
+            skip_head_rows = #{form.skipHeadRows},
+            has_header_row = #{form.hasHeaderRow},
+            skip_tail_rows = #{form.skipTailRows},
+            has_total_row = #{form.hasTotalRow},
+            date_column = #{form.dateColumn},
+            amount_column = #{form.amountColumn},
+            shop_column = #{form.shopColumn},
+            expense_sign = #{form.expenseSign},
+            closing_day = #{form.closingDay,jdbcType=INTEGER},
+            payment_month_offset = #{form.paymentMonthOffset,jdbcType=INTEGER},
+            payment_day = #{form.paymentDay,jdbcType=INTEGER}
+        WHERE
+            id = #{id}
+    </update>
+
+    <!-- 入力した順に登録するため、id の順に並べると、入力した順になる -->
+    <select id="findKeywords" resultType="string">
+        SELECT
+            x.keyword
+        FROM
+            import_exclusions x
+        WHERE
+            x.import_source_id = #{sourceId}
+        ORDER BY
+            x.id
+    </select>
+
+    <insert id="insertKeywords">
+        INSERT INTO import_exclusions (
+            import_source_id,
+            keyword
+        )
+        VALUES
+        <foreach collection="keywords" item="keyword" separator=",">
+            (#{sourceId}, #{keyword})
+        </foreach>
+    </insert>
+
+    <delete id="deleteKeywords">
+        DELETE FROM
+            import_exclusions
+        WHERE
+            import_source_id = #{sourceId}
+    </delete>
+
+</mapper>

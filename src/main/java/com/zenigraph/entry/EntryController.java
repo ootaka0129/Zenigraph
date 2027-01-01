@@ -3,6 +3,7 @@ package com.zenigraph.entry;
 import com.zenigraph.category.CategoryService;
 import com.zenigraph.category.EntryType;
 import com.zenigraph.common.Months;
+import com.zenigraph.common.PageUrl;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.time.Clock;
@@ -27,8 +28,8 @@ public class EntryController {
     /** 一覧のURL。登録の送り先も同じ */
     static final String LIST_URL = "/entries";
 
-    /** 1件の明細のURL。bigint に入らない桁数と、数字以外は、404にする */
-    private static final String ENTRY_URL = LIST_URL + "/{id:\\d{1,18}}";
+    /** 1件の明細のURL */
+    private static final String ENTRY_URL = LIST_URL + PageUrl.ID;
 
     private final EntryService entryService;
     private final CategoryService categoryService;
@@ -95,7 +96,8 @@ public class EntryController {
         }
         entryService.create(form);
         String usedMonthUrl = LIST_URL + "?month=" + YearMonth.from(form.getUsedOn());
-        return redirect(usedMonthUrl, "entry.message.created", redirectAttributes);
+        return PageUrl.redirectWithMessage(
+                usedMonthUrl, "entry.message.created", redirectAttributes);
     }
 
     /** 編集の画面を表示する。手入力とCSVの明細では変更できる項目が違うため、別の画面を使う。明細がなければ404にする。 */
@@ -130,7 +132,7 @@ public class EntryController {
         entryService.updateManual(id, form);
         // 支払日も利用日と同じ日に変わるため、保存した後の利用日を使う
         String backUrl = backUrl(filter, form.getUsedOn());
-        return redirect(backUrl, "entry.message.saved", redirectAttributes);
+        return PageUrl.redirectWithMessage(backUrl, "entry.message.saved", redirectAttributes);
     }
 
     /**
@@ -153,7 +155,7 @@ public class EntryController {
         }
         entryService.updateImported(id, form);
         String backUrl = backUrl(filter, entry.paidOn());
-        return redirect(backUrl, "entry.message.saved", redirectAttributes);
+        return PageUrl.redirectWithMessage(backUrl, "entry.message.saved", redirectAttributes);
     }
 
     /** 手入力の明細を削除し、元の一覧に移動する。手入力の有効な明細がなければ404にする。 */
@@ -162,7 +164,7 @@ public class EntryController {
             @PathVariable long id, ListFilter filter, RedirectAttributes redirectAttributes) {
         Entry entry = entryService.deleteManual(id);
         String backUrl = backUrl(filter, entry.paidOn());
-        return redirect(backUrl, "entry.message.deleted", redirectAttributes);
+        return PageUrl.redirectWithMessage(backUrl, "entry.message.deleted", redirectAttributes);
     }
 
     /**
@@ -221,12 +223,5 @@ public class EntryController {
      */
     private String backUrl(ListFilter filter, LocalDate paidOn) {
         return filter.toListUrl(paidOn, categoryService::exists);
-    }
-
-    /** 移動先で1回だけ表示するメッセージを付けて、移動させる。URLに残さず、再読み込みでは表示しないよう、フラッシュ属性で渡す。 */
-    private static String redirect(
-            String url, String messageKey, RedirectAttributes redirectAttributes) {
-        redirectAttributes.addFlashAttribute("messageKey", messageKey);
-        return "redirect:" + url;
     }
 }

@@ -15,14 +15,7 @@
         </th:block>
 
         <div class="field">
-            <span class="seg" role="radiogroup" th:aria-label="#{entry.entryType.label}"
-                th:aria-invalid="${#fields.hasErrors('entryType')} ? 'true'"
-                th:aria-describedby="${#fields.hasErrors('entryType')} ? 'entryType-error'">
-                <label th:each="type : ${entryTypes}">
-                    <input type="radio" th:field="*{entryType}" th:value="${type}">
-                    <span th:text="#{'entry.entryType.' + ${type}}"></span>
-                </label>
-            </span>
+            <span th:replace="~{fragments/layout :: radioButtons('entryType', ${entryTypes}, 'entry.entryType')}"></span>
             <span th:replace="~{fragments/layout :: fieldError('entryType')}"></span>
         </div>
 
@@ -58,14 +51,7 @@
 
         <div class="field" id="payment-method">
             <b><span th:text="#{entry.paymentMethod.label}">支払方法</span><span class="req" th:text="#{common.required}">必須</span></b>
-            <span class="seg" role="radiogroup" th:aria-label="#{entry.paymentMethod.label}"
-                th:aria-invalid="${#fields.hasErrors('paymentMethod')} ? 'true'"
-                th:aria-describedby="${#fields.hasErrors('paymentMethod')} ? 'paymentMethod-error'">
-                <label th:each="method : ${paymentMethods}">
-                    <input type="radio" th:field="*{paymentMethod}" th:value="${method}">
-                    <span th:text="#{'entry.paymentMethod.' + ${method}}"></span>
-                </label>
-            </span>
+            <span th:replace="~{fragments/layout :: radioButtons('paymentMethod', ${paymentMethods}, 'entry.paymentMethod')}"></span>
             <span th:replace="~{fragments/layout :: fieldError('paymentMethod')}"></span>
         </div>
 
@@ -88,7 +74,7 @@
         </div>
         <div th:replace="~{fragments/entry-fields :: note(${duplicated})}"></div>
 
-        <div th:replace="~{fragments/entry-fields :: actions(${entry == null ? 'entry.form.create' : 'entry.form.save'})}"></div>
+        <div th:replace="~{fragments/layout :: actions(${entry == null ? 'entry.form.create' : 'entry.form.save'})}"></div>
     </form>
 </main>
 </body>

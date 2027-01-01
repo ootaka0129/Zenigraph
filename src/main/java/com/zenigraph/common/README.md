@@ -7,6 +7,7 @@
 - ほかのサイトから家計簿を読み書きされないように、すべての要求を確認する
 - エラーが起きたときに、分かりやすい画面を出し、店名や金額を含まない記録（ログ）を残す
 - 日付、年月、入力された文字を、どの機能でも同じ決まりで扱う
+- 保存した後の移動や、対象がないときの404を、どの機能でも同じ動きにする
 
 すべての機能から使われます。反対に、ここから機能のフォルダを使うことはありません。互いに使い合うと、片方だけを直したりテストしたりできなくなるためです。
 
@@ -39,9 +40,18 @@
 | [Months.java](Months.java) | アプリで扱う年月の範囲（2000年1月から2099年12月）と、`2030-04` のような文字を年月に変える処理 |
 | [YearMonthConverter.java](YearMonthConverter.java) | URLの年月を受け取るときに、Springが自動で使う変換。変換と範囲の確認は `Months` に任せる |
 | [SupportedDate.java](SupportedDate.java) | 入力の項目に付ける目印（注釈）。付けた日付が `Months` の範囲の中かを、送信されたときに確認する |
-| [InputText.java](InputText.java) | 入力された文字の前後の空白を除き、カード番号のような長い数字が含まれていないかを調べる。店名と備考で使う |
+| [InputText.java](InputText.java) | 入力された文字の前後の空白を除き、カード番号のような長い数字が含まれていないかを調べる。店名、備考、取り込み元の名前などで使う |
 
 年月の範囲があるのは、年の打ち間違いで、見つからない月に明細が入るのを防ぐためです。URLの年月と、フォームの日付で範囲がずれないように、範囲は `Months` だけに書いています。
+
+### 画面の移動と、対象がないとき
+
+| ファイル | 役割 |
+|---|---|
+| [PageUrl.java](PageUrl.java) | URLの番号の部分の決まりと、完了のメッセージを付けて別の画面に移動させる処理。Controllerで使う |
+| [NotFound.java](NotFound.java) | 明細や取り込み元がないときに、404（見つからない）にする処理。Serviceで使う |
+
+2つに分けているのは、画面の移動はController、対象があるかの判断はServiceの役割だからです。
 
 ## 一緒に使うファイル
 
@@ -49,7 +59,7 @@
 
 | ファイル | 役割 |
 |---|---|
-| [layout.html](../../../../resources/templates/fragments/layout.html) | すべての画面の枠。メニュー、完了のメッセージ、項目の誤りの表示がある |
+| [layout.html](../../../../resources/templates/fragments/layout.html) | すべての画面の枠。メニュー、完了のメッセージ、項目の誤り、選択肢のボタンの並び、保存のボタンの部品がある |
 | [error.html](../../../../resources/templates/error.html) | すべてのエラーで共通の画面。見出しと説明は、状態コードに合わせて変わる |
 | [style.css](../../../../resources/static/css/style.css) | すべての画面の見た目（色、配置、幅の狭い画面での表示） |
 | [common.js](../../../../resources/static/js/common.js) | すべての画面の動き。送信のボタンを続けて押せなくし、削除の前に確認し、誤りのある項目へ移動する。JSONを取得する処理もある |
@@ -78,8 +88,9 @@ JavaScriptは、HTMLの中には書かず、画面ごとのファイルに分け
 | [FailingController.java](../../../../../test/java/com/zenigraph/common/FailingController.java) | テストではなく、わざとエラーを起こす補助。上のサーバーのテストで使う |
 | [broken.html](../../../../../test/resources/templates/test/broken.html) | テスト専用の画面。作る途中で必ず失敗する |
 | [application.properties（テスト用）](../../../../../test/resources/config/application.properties) | テストの接続先を、テスト専用のデータベースに変える設定 |
-| [WebTest.java](../../../../../test/java/com/zenigraph/support/WebTest.java) | 画面の要求を試すテストの土台。テストのたびに、テスト用のデータベースを空にする |
-| [TestData.java](../../../../../test/java/com/zenigraph/support/TestData.java) | 架空の明細の用意と、登録された内容の取り出し。画面とサーバーのテストで使う |
+| [WebTest.java](../../../../../test/java/com/zenigraph/support/WebTest.java) | 画面の要求を試すテストの土台。テストのたびに、テスト用のデータベースを空にする。項目の誤りの表示を確かめる処理もある |
+| [TestData.java](../../../../../test/java/com/zenigraph/support/TestData.java) | 架空の明細と取り込み元の用意と、登録された内容の取り出し。画面とサーバーのテストで使う |
+| [FormRequest.java](../../../../../test/java/com/zenigraph/support/FormRequest.java) | フォームの送信を作る補助。機能ごとの `EntryRequest` と `SourceRequest` のもとになる |
 | [FixedClock.java](../../../../../test/java/com/zenigraph/support/FixedClock.java) | テストの間だけ、「今日」を決まった日に固定する時計 |
 | [RawHttp.java](../../../../../test/java/com/zenigraph/support/RawHttp.java) | 壊れたURLなど、普通の方法では送れない要求を送る補助 |
 

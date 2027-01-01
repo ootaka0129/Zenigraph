@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org"
+    th:replace="~{fragments/layout :: page('source.list.title', 'sources', ~{::main}, ~{})}">
+<body>
+<main data-reload-on-back>
+    <div class="row">
+        <h1 th:text="#{source.list.title}">取り込み元</h1>
+        <a class="btn" th:href="@{/sources/new}" th:text="#{source.list.new}">＋ 取り込み元を追加する</a>
+    </div>
+    <p th:replace="~{fragments/layout :: message}"></p>
+
+    <section class="card">
+        <p class="hint count" th:if="${sources.empty}" th:text="#{source.list.empty}"></p>
+        <div class="tablewrap" th:unless="${sources.empty}">
+            <table>
+                <thead>
+                    <tr>
+                        <th th:text="#{source.list.name}">名前</th>
+                        <th th:text="#{source.list.closing}">締め日と支払日</th>
+                        <th th:text="#{source.charset.label}">文字コード</th>
+                        <th th:text="#{source.list.operations}">操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="source : ${sources}" th:with="schedule=${source.paymentSchedule}">
+                        <td><b th:text="${source.name}"></b></td>
+                        <td th:text="${schedule == null} ? #{source.closing.none}
+                            : #{source.closing.summary(${schedule.closingDay}, ${schedule.paymentMonthOffset}, ${schedule.paymentDay})}"></td>
+                        <td class="nw" th:text="${source.charset}"></td>
+                        <td class="nw"><a th:href="@{/sources/{id}/edit(id=${source.id})}"
+                            th:aria-label="#{source.list.editLabel(${source.name})}" th:text="#{source.list.edit}">編集</a></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+</body>
+</html>
