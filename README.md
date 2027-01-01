@@ -66,6 +66,8 @@ Java 21とDocker Desktopを使います。VS Codeでこのフォルダを開き�
 
 ## 開発の進め方
 
+Claude Codeに開発を頼むときに、いつ何をすればいいかは、[作業の進め方ガイド](doc/07_manuals/04_workflow_guide.md)をご覧ください。
+
 1. [Issue](https://github.com/ootaka0129/Zenigraph/issues)を登録し、`develop` から `feature/〇〇` などのブランチを作る
 2. 変更して、`develop` へのPRを作る。書式の確認、テスト、ビルドが自動で実行される
 3. [コードレビューガイド](doc/07_manuals/01_code_review_guide.md)に沿って確認し、人がマージする

@@ -10,4 +10,4 @@
 | [04_test](04_test/README.md) | テスト計画・結果 |
 | [05_meeting_notes](05_meeting_notes/README.md) | 議事録・作業ログ |
 | [06_reports](06_reports/README.md) | 成果報告・振り返り |
-| [07_manuals](07_manuals/README.md) | マニュアル・ガイド（コードレビュー、ブランチ運用、環境構築） |
+| [07_manuals](07_manuals/README.md) | マニュアル・ガイド（コードレビュー、ブランチ運用、環境構築、作業の進め方） |

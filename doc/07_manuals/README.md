@@ -9,3 +9,4 @@
 - [コードレビューガイド](01_code_review_guide.md)（開発メンバー向け）
 - [ブランチ運用ガイド](02_branch_guide.md)（開発メンバー向け）
 - [環境構築ガイド](03_setup_guide.md)（開発メンバー向け）
+- [作業の進め方ガイド](04_workflow_guide.md)（Claude Codeに開発を頼む人向け。いつ、何をすればいいか）
