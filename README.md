@@ -32,7 +32,7 @@
 
 Java 21とDocker Desktopを使います。VS Codeでこのフォルダを開き、`Ctrl + Shift + B` を押すと起動します。起動したら <http://localhost:8080> を開きます。
 
-コマンドでの起動やテストの方法は、[ソースコードの説明](src/README.md)をご覧ください。
+新しいPCで準備する手順は、[環境構築ガイド](doc/07_manuals/03_setup_guide.md)をご覧ください。コマンドでの起動やテストの方法は、[ソースコードの説明](src/README.md)をご覧ください。
 
 ## 技術スタック
 
