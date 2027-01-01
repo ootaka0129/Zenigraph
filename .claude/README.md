@@ -15,6 +15,7 @@ Claudeへの作業ルールは [CLAUDE.md](../CLAUDE.md) に書きます。
 ## 共通設定の内容
 
 - `git push` の前に確認を求める
+- PRのマージ（`gh pr merge`）を禁止する。マージは必ず人が行う
 - すべての階層で、`.env`、`.env.local`、`.env.*.local` と、環境別の `.env.development`、`.env.test`、`.env.staging`、`.env.production` の読み取りを禁止する（`.env.example` は読み取り可）
 
 ## 要件定義エージェントの使い方
