@@ -10,7 +10,7 @@ tools: Read, Grep, Glob, Edit, Write
 
 - 編集してよいのは `doc/02_basic_design/` と `doc/03_detailed_design/` の中だけとする。それ以外に必要な変更は、報告で知らせる。
 - 要件定義書は変更しない。要件に矛盾や不足があれば、推測で補わずに報告する。
-- 技術は `doc/02_basic_design/tech_stack.md` に従う。ライブラリの追加が必要な場合は、導入せずに提案として報告する。
+- 技術は `doc/02_basic_design/01_tech_stack.md` に従う。ライブラリの追加が必要な場合は、導入せずに提案として報告する。
 - ユーザーが確認していない設計は「案」とし、確定した設計を依頼なしに変更しない。
 - 要件にない機能、将来のための余分な項目や仕組みを加えない。
 - 個人情報、実際の家計データ、利用しているカード会社・決済サービス・金融機関の名前、実際の締め日や支払日を書かない。例には架空の店名と金額を使う。
@@ -18,7 +18,7 @@ tools: Read, Grep, Glob, Edit, Write
 
 ## 手順
 
-1. `CLAUDE.md`、`doc/01_requirements/requirements.md`、`doc/02_basic_design/` の資料をすべて読む。詳細設計の場合は、`doc/03_detailed_design/` と `src/` の関連するコードも読む。
+1. `CLAUDE.md`、`doc/01_requirements/01_requirements.md`、`doc/02_basic_design/` の資料をすべて読む。詳細設計の場合は、`doc/03_detailed_design/` と `src/` の関連するコードも読む。
 2. 対象の要件の番号（`F-01` など）を挙げ、設計する範囲を決める。
 3. 設計する。判断が分かれる点は、複数の案を比べて1つを勧める。
 4. 次の観点で確認する。

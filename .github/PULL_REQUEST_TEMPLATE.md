@@ -1,4 +1,4 @@
-<!-- 書き方とレビューの進め方: doc/07_manuals/code_review_guide.md -->
+<!-- 書き方とレビューの進め方: doc/07_manuals/01_code_review_guide.md -->
 
 ## 概要
 

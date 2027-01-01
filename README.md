@@ -14,13 +14,13 @@
 - **利用ベースと支払いベースの切り替え**: 使った月と支払う月のどちらでも集計する
 - **二重計上の防止**: 同じ支出を重ねて数えないようにする
 
-詳しくは[要件定義書](doc/01_requirements/requirements.md)をご覧ください。
+詳しくは[要件定義書](doc/01_requirements/01_requirements.md)をご覧ください。
 
 ## 技術スタック
 
 Java 21、Spring Boot、MyBatis、Thymeleaf、JavaScript、PostgreSQL（Docker）
 
-選定理由は[技術スタックの資料](doc/02_basic_design/tech_stack.md)、起動方法は[ソースコードの説明](src/README.md)をご覧ください。
+選定理由は[技術スタックの資料](doc/02_basic_design/01_tech_stack.md)、起動方法は[ソースコードの説明](src/README.md)をご覧ください。
 
 ## データの取り扱い
 
@@ -63,4 +63,4 @@ Java 21、Spring Boot、MyBatis、Thymeleaf、JavaScript、PostgreSQL（Docker�
 
 ## コードレビュー
 
-PRの作成とレビューは [コードレビューガイド](doc/07_manuals/code_review_guide.md) に沿って進めます。
+PRの作成とレビューは [コードレビューガイド](doc/07_manuals/01_code_review_guide.md) に沿って進めます。

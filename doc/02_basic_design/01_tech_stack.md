@@ -5,7 +5,7 @@
 - 作成日: 2027-01-02
 - 状態: 確定
 - 関連Issue: [#3](https://github.com/ootaka0129/Zenigraph/issues/3)
-- 関連する要件: [要件定義書](../01_requirements/requirements.md)
+- 関連する要件: [要件定義書](../01_requirements/01_requirements.md)
 
 「決定」は確定した内容です。変更する場合は、Issueを作成して検討します。
 

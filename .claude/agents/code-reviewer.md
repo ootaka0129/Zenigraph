@@ -15,7 +15,7 @@ tools: Read, Grep, Glob, Bash
 
 ## 手順
 
-1. `doc/07_manuals/code_review_guide.md` を読む。レビュー観点は §5、指摘のラベルは §6-1、判断基準は §7 に従う。
+1. `doc/07_manuals/01_code_review_guide.md` を読む。レビュー観点は §5、指摘のラベルは §6-1、判断基準は §7 に従う。
 2. レビュー対象を決める。
    - PRやブランチ、ファイルの指定があれば、それを対象にする。
    - 指定がなければ、`git merge-base develop HEAD` で求めた分岐点から現在までの変更を対象にする。未コミットの変更と、`git status` に出る未追跡ファイルも含める。
