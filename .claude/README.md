@@ -11,7 +11,7 @@
 | [agents/code-reviewer.md](agents/code-reviewer.md) | コードレビュー用のエージェント | する |
 | `settings.local.json` | 個人用の設定（必要な人だけ作成） | しない |
 
-Claudeへの作業ルールは [CLAUDE.md](../CLAUDE.md) に書きます。
+Claudeへの作業ルールは [CLAUDE.md](../CLAUDE.md) に書きます。ブランチやPRをClaudeに頼むときの分担は、[ブランチ運用ガイド](../doc/07_manuals/02_branch_guide.md)の§7を参照してください。
 
 ## 共通設定の内容
 

@@ -65,7 +65,7 @@ Java 21とDocker Desktopを使います。VS Codeでこのフォルダを開き�
 
 ## 開発の進め方
 
-1. [Issue](https://github.com/ootaka0129/Zenigraph/issues)を登録し、`develop` から `feature/〇〇` ブランチを作る
+1. [Issue](https://github.com/ootaka0129/Zenigraph/issues)を登録し、`develop` から `feature/〇〇` などのブランチを作る
 2. 変更して、`develop` へのPRを作る。書式の確認、テスト、ビルドが自動で実行される
 3. [コードレビューガイド](doc/07_manuals/01_code_review_guide.md)に沿って確認し、人がマージする
 4. [作業ログ](doc/05_meeting_notes/work_log/README.md)に、その日に行ったことを記録する
@@ -74,7 +74,10 @@ Java 21とDocker Desktopを使います。VS Codeでこのフォルダを開き�
 |---|---|
 | `main` | リリース用 |
 | `develop` | 開発用（GitHubのデフォルトブランチ） |
-| `feature/〇〇` | 機能や修正ごとの作業用 |
+| `feature/〇〇` | 機能、資料、設定の変更 |
+| `fix/〇〇` | 不具合の修正 |
+
+詳しくは[ブランチ運用ガイド](doc/07_manuals/02_branch_guide.md)をご覧ください。
 
 ## データの取り扱い
 
