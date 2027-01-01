@@ -14,7 +14,7 @@ src/
 │   │   ├── <a href="main/java/com/zenigraph/common/README.md">common/</a>                      # 安全の確認、エラー、時刻など共通の処理
 │   │   ├── <a href="main/java/com/zenigraph/category/README.md">category/</a>                    # カテゴリ、店名とカテゴリの記録
 │   │   ├── <a href="main/java/com/zenigraph/entry/README.md">entry/</a>                       # 明細の登録、編集、削除、一覧、店名の候補
-│   │   ├── source/                      # 取り込み元の設定（予定）
+│   │   ├── <a href="main/java/com/zenigraph/source/README.md">source/</a>                      # 取り込み元の設定、支払日の計算
 │   │   ├── csvimport/                   # CSVの取り込み、履歴、取り消し（予定）
 │   │   └── <a href="main/java/com/zenigraph/home/README.md">home/</a>                        # ホームと集計（今は雛形の画面だけ）
 │   └── <a href="main/resources">resources/</a>
@@ -28,6 +28,7 @@ src/
 │       │   └── vendor/                  # Chart.jsなど、外部のファイル（予定）
 │       └── <a href="main/resources/templates">templates/</a>                   # 画面のHTML（Thymeleaf）
 │           ├── <a href="main/resources/templates/entries">entries/</a>                 # 明細の一覧、登録、編集
+│           ├── <a href="main/resources/templates/sources">sources/</a>                 # 取り込み元の一覧、設定
 │           └── <a href="main/resources/templates/fragments">fragments/</a>               # メニューなど、画面に共通の部品
 └── <a href="test">test/</a>
     ├── <a href="test/java/com/zenigraph">java/com/zenigraph/</a>              # 自動テスト。mainと同じパッケージに分ける
@@ -38,7 +39,7 @@ src/
 </pre>
 
 - 1つの機能は、Javaのパッケージ、`mapper/`、`templates/` に分かれます。例えば明細の一覧は、`entry/` が処理、`mapper/` がSQL、`templates/entries/` が画面です。
-- 機能のフォルダには、各ファイルの役割と処理の流れを説明するREADMEがあります。初めて読むときは、ここから始めてください: [common](main/java/com/zenigraph/common/README.md)（共通の処理）、[category](main/java/com/zenigraph/category/README.md)（カテゴリ）、[entry](main/java/com/zenigraph/entry/README.md)（明細）、[home](main/java/com/zenigraph/home/README.md)（ホーム）
+- 機能のフォルダには、各ファイルの役割と処理の流れを説明するREADMEがあります。初めて読むときは、ここから始めてください: [common](main/java/com/zenigraph/common/README.md)（共通の処理）、[category](main/java/com/zenigraph/category/README.md)（カテゴリ）、[entry](main/java/com/zenigraph/entry/README.md)（明細）、[source](main/java/com/zenigraph/source/README.md)（取り込み元の設定）、[home](main/java/com/zenigraph/home/README.md)（ホーム）
 - 画面の文言は、JavaやHTMLに直接書かず、`messages.properties` にまとめます。
 - ビルドの設定（`pom.xml`）はプロジェクトの直下、データベースの設定は [docker/](../docker/README.md) にあります。
 

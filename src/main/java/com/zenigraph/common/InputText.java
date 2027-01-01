@@ -1,6 +1,7 @@
 package com.zenigraph.common;
 
 import java.util.regex.Pattern;
+import org.springframework.validation.Errors;
 
 /** 入力された文字列の共通の処理。 */
 public final class InputText {
@@ -67,5 +68,17 @@ public final class InputText {
      */
     public static boolean hasLongNumber(String text) {
         return text != null && LONG_NUMBER.matcher(text).find();
+    }
+
+    /**
+     * 入力の項目に長い数字が含まれていれば、誤りとして {@code errors} に加える。その項目にすでに誤りがあれば、1項目に出す理由を1つにするため、重ねて加えない。
+     *
+     * @param field 入力の項目の名前
+     * @param value 入力された値。null なら誤りにしない
+     */
+    public static void rejectLongNumber(String field, String value, Errors errors) {
+        if (!errors.hasFieldErrors(field) && hasLongNumber(value)) {
+            errors.rejectValue(field, "common.longNumber");
+        }
     }
 }

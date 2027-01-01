@@ -61,7 +61,7 @@ A-22では、最初の「対象がある」の確認を行わない。
 ### 入力の受け取り方
 
 - `hasHeaderRow`、`hasTotalRow`、`hasClosingDay` は `Boolean` とし、初期値を持たせない。`boolean` にすると、送られなかったときに誤りにならず `false` で保存されるため
-- 締め日がない場合（`hasClosingDay` が `false`）は、`SourceForm` が締め日、支払月、支払日をNULLで返す
+- 締め日がない場合（`hasClosingDay` が `false`）は、`SourceForm` が締め日、支払月、支払日をNULLで返す。範囲の外の値や変換できない値が送られても誤りにしないよう、`SourceController` の `@InitBinder` で、変換の前にも3つを除く
 - `keyword` は、`SourceForm` の自動の変換を使わず、`MultiValueMap<String, String>` で受け取って入れる
 
 | 送った `keyword` | 自動の変換（実測） | `MultiValueMap`（実測） |

@@ -8,7 +8,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.zenigraph.support.WebTest;
-import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -17,8 +16,6 @@ import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MvcResult;
 
 class EntryCreateTest extends WebTest {
-
-    private static final Pattern FIELD_ERROR = Pattern.compile("class=\"error fielderror\"");
 
     @Test
     void 登録の画面は_支出と今日の日付で始まる() throws Exception {
@@ -188,7 +185,7 @@ class EntryCreateTest extends WebTest {
                                 .with("shopName", "<b>見本</b>")
                                 .with("note", "架空の備考"));
 
-        assertThat(FIELD_ERROR.matcher(html).results().count()).isEqualTo(2);
+        assertErrorCount(html, 2);
         assertThat(html)
                 .contains("value=\"2030-04-13\"", "value=\"&lt;b&gt;見本&lt;/b&gt;\"", ">架空の備考<")
                 .containsPattern("value=\"" + data.food() + "\" checked");
@@ -218,10 +215,5 @@ class EntryCreateTest extends WebTest {
                         .getContentAsString();
         assertThat(data.count()).isEqualTo(before);
         return html;
-    }
-
-    private static void assertOnlyError(String html, String field, String message) {
-        assertThat(html).contains("id=\"" + field + "-error\">" + message + "</span>");
-        assertThat(FIELD_ERROR.matcher(html).results().count()).isEqualTo(1);
     }
 }

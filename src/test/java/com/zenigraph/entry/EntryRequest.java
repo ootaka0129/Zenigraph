@@ -1,15 +1,9 @@
 package com.zenigraph.entry;
 
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-
-import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
-import org.springframework.util.LinkedMultiValueMap;
-import org.springframework.util.MultiValueMap;
+import com.zenigraph.support.FormRequest;
 
 /** 明細のフォームの送信。誤りのない内容から、確かめたい項目だけを変えて使う。 */
-final class EntryRequest {
-
-    private final MultiValueMap<String, String> values = new LinkedMultiValueMap<>();
+final class EntryRequest extends FormRequest<EntryRequest> {
 
     /** 2030-04-13、1,350円、見本青果店の支出。備考はない。 */
     static EntryRequest expense(long categoryId) {
@@ -34,22 +28,5 @@ final class EntryRequest {
     /** 項目のない送信。CSVの明細の編集と、削除で使う。 */
     static EntryRequest empty() {
         return new EntryRequest();
-    }
-
-    /** 項目の値を設定する。すでにあれば置き換える。 */
-    EntryRequest with(String name, Object value) {
-        values.set(name, value.toString());
-        return this;
-    }
-
-    /** 項目そのものを送らないようにする。 */
-    EntryRequest without(String name) {
-        values.remove(name);
-        return this;
-    }
-
-    /** 送り先を決めて、POSTの要求にする。 */
-    MockHttpServletRequestBuilder to(String url) {
-        return post(url).params(values);
     }
 }

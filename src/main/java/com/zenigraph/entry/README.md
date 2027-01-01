@@ -45,7 +45,7 @@ CSVの取り込みそのものは、まだ作っていません。
 | [list.html](../../../../resources/templates/entries/list.html) | 明細の一覧の画面。絞り込みの欄と、削除の確認のダイアログも含む |
 | [form.html](../../../../resources/templates/entries/form.html) | 手入力の画面。入力する項目が同じなので、新しい登録と、手入力の明細の編集の両方で使う |
 | [imported-form.html](../../../../resources/templates/entries/imported-form.html) | CSVの明細の編集画面。金額などは表示だけで、カテゴリと備考を直せる |
-| [entry-fields.html](../../../../resources/templates/fragments/entry-fields.html) | 上の3つの画面で使い回す部品。カテゴリと備考の欄、送信のボタン、絞り込みを保つ隠し項目がある |
+| [entry-fields.html](../../../../resources/templates/fragments/entry-fields.html) | 上の3つの画面で使い回す部品。カテゴリと備考の欄、絞り込みを保つ隠し項目がある |
 | [entry-list.js](../../../../resources/static/js/entry-list.js) | 一覧の絞り込みを変えたときに、一覧を開き直す。「12」の「1」で開かないよう、年月をキーで打っている間は待つ |
 | [entry-form.js](../../../../resources/static/js/entry-form.js) | 手入力の画面で、支出と収入の切り替えに合わせて項目を出し入れし、店名の候補を表示する |
 
@@ -60,7 +60,7 @@ CSVの取り込みそのものは、まだ作っていません。
 | [ShopControllerTest.java](../../../../../test/java/com/zenigraph/entry/ShopControllerTest.java) | 店名の候補の内容と並び順を確かめる |
 | [EntryRequest.java](../../../../../test/java/com/zenigraph/entry/EntryRequest.java) | テストではなく、上のテストが使う補助。誤りのない入力を用意し、確かめたい項目だけを変えて送る |
 
-画面の枠や、送信のボタンの動きなど、ほかの機能と共通のものは [common](../common/README.md) にあります。
+画面の枠や、送信のボタンなど、ほかの機能と共通のものは [common](../common/README.md) にあります。
 
 ## 処理の流れ
 

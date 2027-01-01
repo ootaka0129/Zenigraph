@@ -21,11 +21,12 @@
     <nav>
         <a th:href="@{/}" th:aria-current="${menu == 'home'} ? 'page'" th:text="#{common.menu.home}">ホーム</a>
         <a th:href="@{/entries}" th:aria-current="${menu == 'entries'} ? 'page'" th:text="#{common.menu.entries}">明細</a>
+        <a th:href="@{/sources}" th:aria-current="${menu == 'sources'} ? 'page'" th:text="#{common.menu.sources}">取り込み元</a>
     </nav>
 </div></header>
 <main th:replace="${content}"></main>
 
-<!--/* 下の2つは各画面から呼び出す部品で、この枠の一部としては表示しない */-->
+<!--/* 下の4つは各画面から呼び出す部品で、この枠の一部としては表示しない */-->
 <th:block th:if="${false}">
     <!--/* 完了のメッセージ。移動した後に1回だけ表示する */-->
     <p class="ok" role="status" th:fragment="message" th:if="${messageKey}" th:text="#{${messageKey}}"></p>
@@ -33,6 +34,24 @@
     <!--/* 入力の誤り。1項目に表示する理由は1つとする */-->
     <span class="error fielderror" th:fragment="fieldError(field)" th:if="${#fields.hasErrors(field)}"
         th:id="${field + '-error'}" th:text="${#fields.errors(field)[0]}"></span>
+
+    <!--/* 2つ以上の選択肢を並べ、1つを選ぶボタン。th:object を付けた form の中で使う。
+           field: 項目の名前、options: 選択肢、keyPrefix: 文言のキーの前半。「.label」を付けたものを読み上げ用の名前に、「.選択肢」を付けたものをボタンの文言に使う */-->
+    <span class="seg" role="radiogroup" th:fragment="radioButtons(field, options, keyPrefix)"
+        th:aria-label="#{${keyPrefix + '.label'}}"
+        th:aria-invalid="${#fields.hasErrors(field)} ? 'true'"
+        th:aria-describedby="${#fields.hasErrors(field)} ? ${field + '-error'}">
+        <label th:each="option : ${options}">
+            <input type="radio" th:field="*{__${field}__}" th:value="${option}">
+            <span th:text="#{${keyPrefix + '.' + option}}"></span>
+        </label>
+    </span>
+
+    <!--/* 登録か保存のボタンと、一覧に戻るリンク。submitKey: ボタンの文言のキー。戻り先は、Controllerが渡す backUrl とする */-->
+    <div class="field inline" th:fragment="actions(submitKey)">
+        <button class="btn" th:text="#{${submitKey}}">保存する</button>
+        <a th:href="@{${backUrl}}" th:text="#{common.backToList}">一覧に戻る</a>
+    </div>
 </th:block>
 </body>
 </html>
