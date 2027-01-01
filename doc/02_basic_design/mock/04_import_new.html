@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>S-04 CSVの取り込み（モック） - Zenigraph</title>
+    <link rel="stylesheet" href="mock.css">
+</head>
+<body data-page="imports">
+<main>
+    <form class="card form" id="form" novalidate>
+        <h1>CSVの取り込み</h1>
+        <div id="empty" class="stack" hidden>
+            <p>取り込み元がまだありません。先に、CSVの読み取り方と締め日を設定してください。</p>
+            <a class="btn" href="08_source_form.html">取り込み元を設定する</a>
+        </div>
+        <div id="input">
+            <div class="errbox" id="error" role="alert" hidden></div>
+            <label class="field" style="display:block"><b>取り込み元<span class="req">必須</span></b><select id="source"></select></label>
+            <p class="hint" id="closing"></p>
+            <label class="field" style="display:block"><b>CSVファイル<span class="req">必須</span></b>
+                <input class="t" type="file" id="file" accept=".csv,text/csv"></label>
+            <p class="hint">1MBまで。次の画面で内容を確認するまで、登録はされません。</p>
+            <div class="field inline"><button class="btn">内容を確認する</button><a href="06_imports.html">履歴に戻る</a></div>
+            <p class="hint">モックではファイルを読み取りません。選ばなくても次へ進めます。</p>
+        </div>
+    </form>
+</main>
+<script src="mock.js"></script>
+<script>
+const ERRORS = {
+    rows: `<b>読み取れない行が3件あるため、取り込めません。</b>CSVは登録されていません。
+        <table><tr><th>行</th><th>項目</th><th>理由</th></tr>
+        <tr><td>5</td><td>利用日</td><td>存在しない日付です</td></tr>
+        <tr><td>8</td><td>金額</td><td>数字として読み取れません</td></tr>
+        <tr><td>12</td><td>利用日</td><td>2000年から2099年までの日付ではありません</td></tr></table>
+        <p class="hint">列の番号や読み飛ばす行数が違うときは、<a href="08_source_form.html?id=1">取り込み元の設定</a>を見直してください。</p>`,
+    none: "<b>取り込む明細が1件もありません。</b>読み飛ばす行数と除外条件を確認してください。",
+    charset: `<b>文字を読み取れませんでした。</b><a href="08_source_form.html?id=1">取り込み元の設定</a>で、文字コードを確認してください。`,
+    expired: `<b>確認の内容が見つかりません。</b><a href="06_imports.html">取り込みの履歴</a>で登録済みでないか確認し、必要ならCSVを選び直してください。`,
+};
+states([["", "通常"], ["rows", "読み取れない行がある"], ["none", "明細が0件"], ["charset", "文字コードが違う"],
+    ["expired", "確認の時間切れ"], ["empty", "取り込み元が0件"]]);
+$("#empty").hidden = STATE !== "empty";
+$("#input").hidden = STATE === "empty";
+if (ERRORS[STATE]) {
+    $("#error").innerHTML = ERRORS[STATE];
+    $("#error").hidden = false;
+}
+$("#source").innerHTML = '<option value="">選んでください</option>' + SOURCES.map((s) =>
+    `<option value="${s.id}" ${s.closing ? "" : "disabled"}>${s.name}${s.closing ? "" : "（締め日なし。まだ取り込めません）"}</option>`).join("");
+$("#source").onchange = () => {
+    const source = SOURCES.find((s) => s.id === +$("#source").value);
+    $("#closing").textContent = source ? closingText(source) : "";
+};
+$("#form").onsubmit = (event) => {
+    event.preventDefault();
+    $("#error").hidden = true;
+    const errors = [];
+    if (!$("#source").value) {
+        errors.push(["#source", "取り込み元を選んでください。"]);
+    }
+    if ($("#file").files[0]?.size > 1048576) {
+        errors.push(["#file", "ファイルは1MB以下にしてください。"]);
+    }
+    if (checkFields(errors)) {
+        location.href = "05_import_confirm.html";
+    }
+};
+</script>
+</body>
+</html>

@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>S-01 ホーム（モック） - Zenigraph</title>
+    <link rel="stylesheet" href="mock.css">
+</head>
+<body data-page="home">
+<main>
+    <h1 class="sr">ホーム</h1>
+    <div class="row"><div id="month"></div><a class="btn" href="03_entry_form.html">＋ 手入力する</a></div>
+    <section class="card stack" id="empty" hidden>
+        <h2>まだ明細がありません</h2>
+        <p>収入や現金の支出は手入力で、カードなどの支出はCSVで登録します。CSVを取り込むには、先に取り込み元を設定してください。</p>
+        <div class="inline"><a class="btn" href="03_entry_form.html">手入力する</a>
+            <a class="btn sub" href="08_source_form.html">取り込み元を設定する</a></div>
+    </section>
+    <div id="content">
+        <section class="card"><div class="row"><h2>月の収支</h2><div id="b1"></div></div><div class="stats" id="stats"></div></section>
+        <div class="grid">
+            <section class="card"><div class="row"><h2>カテゴリ別の支出</h2><div id="b2"></div></div>
+                <div class="bars" id="bars"></div><p class="hint">カテゴリを押すと、月ごとの推移をそのカテゴリに絞り込みます。</p></section>
+            <section class="card"><div class="row"><h2 id="trendtitle"></h2><div id="b3"></div></div>
+                <div class="filter" id="filter" hidden><span id="filtertext" role="status"></span>
+                    <button type="button" class="btn sub small" id="clear">✕ 絞り込みを解除</button><a id="detail"></a></div>
+                <div class="legend" id="legend"><span><i class="dot" style="background:var(--in)"></i>収入</span>
+                    <span><i class="dot" style="background:var(--out)"></i>支出</span></div>
+                <div id="trend"></div>
+                <details><summary class="hint">表で見る</summary><div id="table"></div></details></section>
+        </div>
+        <section class="card"><h2>取り込みの状況</h2>
+            <table><tr><td>カードA</td><td>2030年5月支払い分まで</td></tr>
+                <tr><td>カードB</td><td>まだ取り込んでいません</td></tr>
+                <tr><td>コード決済C</td><td>まだ取り込んでいません</td></tr></table></section>
+    </div>
+</main>
+<div class="tip" id="tip" hidden></div>
+<script src="mock.js"></script>
+<script>
+const MONTH = "2030-04";
+const INCOME = [245, 245, 420, 245, 245, 245, 245, 450, 245, 245, 250];
+const EXPENSE = {
+    paid: [128, 141, 133, 162, 139, 126, 135, 148, 187, 131, 122],
+    used: [135, 138, 149, 151, 128, 130, 142, 179, 140, 125, 119],
+};
+
+// カテゴリ別の推移を作るための割合（架空）。合計の推移とは一致しない
+const SHARE = {食費: .33, 水道光熱費: .17, 交通費: .1, 通信費: .1, 交際費: .09, 日用品: .07, 未分類: .04, 医療: .05, 娯楽: .05};
+const RENT = 70000;
+let selected = null;
+let previousBasis = null;
+
+/** 推移を1つのカテゴリに絞り込む。null で解除する */
+function selectCategory(cat) {
+    const basis = cat ? segValue("category") : previousBasis;
+    if (cat && !selected) {
+        previousBasis = segValue("trend");
+    }
+    selected = cat;
+    $(`input[name=trend][value=${basis}]`).checked = true;
+    showBars();
+    showTrend();
+}
+
+/** 過去11か月と今月の、選んだカテゴリの支出 */
+function categoryExpense(cat, basis) {
+    const phase = Object.keys(SHARE).indexOf(cat);
+    const past = EXPENSE[basis].map((n, i) => cat === "住居費" ? RENT
+        : Math.round((n * 1000 - RENT) * SHARE[cat] * (1 + .3 * Math.sin(i * 1.7 + phase)) / 10) * 10);
+    return [...past, sum(inMonth(basis, MONTH).filter((e) => e.cat === cat), "out")];
+}
+
+/** 目盛りの間隔。最大値が5目盛りに収まる、きりのよい数にする */
+function tickStep(max) {
+    const raw = Math.max(max, 1000) / 5;
+    const unit = 10 ** Math.floor(Math.log10(raw));
+    return [1, 2, 5, 10].map((n) => n * unit).find((n) => n >= raw);
+}
+
+function showStats() {
+    const entries = inMonth(segValue("balance"), MONTH);
+    const income = sum(entries, "in");
+    const expense = sum(entries, "out");
+    $("#stats").innerHTML = `
+        <p><i class="dot" style="background:var(--in)"></i>収入<strong>${yen(income)}</strong></p>
+        <p><i class="dot" style="background:var(--out)"></i>支出<strong>${yen(expense)}</strong></p>
+        <p>差額<strong>${income > expense ? "+" : ""}${yen(income - expense)}</strong></p>`;
+}
+
+function showBars() {
+    const basis = segValue("category");
+    const totals = {};
+    inMonth(basis, MONTH).filter((e) => e.type === "out").forEach((e) => {
+        totals[e.cat] = (totals[e.cat] || 0) + e.amount;
+    });
+    const rows = Object.entries(totals).sort((a, b) => b[1] - a[1]);
+    $("#bars").innerHTML = rows.map(([cat, total]) => `
+        <button type="button" class="bar" data-cat="${cat}" aria-pressed="${cat === selected}">
+            <span>${cat}</span>
+            ${total > 0 ? `<i style="width:${Math.max(total / rows[0][1] * 100, 1)}%"></i>` : "<span></span>"}
+            <span class="num">${yen(total)}</span></button>`).join("") || '<p class="hint">この月の支出はありません。</p>';
+    $$(".bar").forEach((bar) => {
+        bar.onclick = () => {
+            const cat = bar.dataset.cat;
+            selectCategory(cat === selected ? null : cat);
+            $(`.bar[data-cat="${cat}"]`).focus();
+        };
+    });
+}
+
+function showTrend() {
+    const basis = segValue("trend");
+    const entries = inMonth(basis, MONTH);
+    const months = [...INCOME.keys(), 11].map((i) => addMonth(MONTH, i - 11));
+    const income = [...INCOME.map((n) => n * 1000), sum(entries, "in")];
+    const expense = selected ? categoryExpense(selected, basis)
+        : [...EXPENSE[basis].map((n) => n * 1000), sum(entries, "out")];
+    $("#trendtitle").textContent = `${selected ? selected + "の推移" : "月ごとの推移"}（直近12か月）`;
+    $("#legend").hidden = !!selected;
+    $("#filter").hidden = !selected;
+    if (selected) {
+        const message = `「${selected}」の支出だけを表示中`;
+        if ($("#filtertext").textContent !== message) {
+            $("#filtertext").textContent = message;
+        }
+        $("#detail").href = `02_entries.html?month=${MONTH}&basis=${basis}&cat=${encodeURIComponent("out:" + selected)}`;
+        $("#detail").textContent = `${+MONTH.slice(5)}月の明細を見る`;
+    }
+    const width = Math.max($("#trend").clientWidth, 280);
+    const tick = tickStep(Math.max(...expense, ...(selected ? [] : income)));
+    const [height, left, bottom, top, max] = [260, 48, 26, 10, tick * 5];
+    const tickText = (v) => (v >= 10000 ? v / 10000 + "万" : v.toLocaleString("ja-JP"));
+    const y = (v) => top + (height - top - bottom) * (1 - v / max);
+    const step = (width - left) / 12;
+    const w = Math.min(selected ? 20 : 14, (step - 6) / 2);
+    const column = (x, v, color) => v <= 0 ? "" :
+        `<path fill="var(--${color})" d="M${x} ${y(0)}V${Math.min(y(v) + 4, y(0))}q0-4 4-4h${w - 8}q4 0 4 4V${y(0)}z"/>`;
+    const lines = [0, 1, 2, 3, 4, 5].map((k) => `
+        <line x1="${left}" x2="${width}" y1="${y(k * tick)}" y2="${y(k * tick)}" stroke="var(--line)"/>
+        <text x="${left - 6}" y="${y(k * tick) + 4}" text-anchor="end">${tickText(k * tick)}</text>`);
+    const columns = months.map((month, i) => {
+        const x = left + step * i + step / 2;
+        return (selected ? column(x - w / 2, expense[i], "out")
+            : column(x - w - 1, income[i], "in") + column(x + 1, expense[i], "out"))
+            + `<text x="${x}" y="${height - 8}" text-anchor="middle">${+month.slice(5)}${width > 420 ? "月" : ""}</text>
+               <rect class="hit" x="${left + step * i}" y="${top}" width="${step}" height="${height - top - bottom}"/>`;
+    });
+    $("#trend").innerHTML = `<svg height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${selected || "収入と支出"}の推移">${lines.join("")}${columns.join("")}</svg>`;
+    const tip = $("#tip");
+    $$(".hit").forEach((hit, i) => {
+        hit.onmouseenter = () => {
+            const box = hit.getBoundingClientRect();
+            tip.innerHTML = `${ymText(months[i])}${selected ? "" : `<br>収入 ${yen(income[i])}`}<br>支出 ${yen(expense[i])}`;
+            tip.hidden = false;
+            tip.style.left = Math.min(box.left, innerWidth - tip.offsetWidth - 8) + "px";
+            tip.style.top = Math.max(box.top - tip.offsetHeight - 4, 4) + "px";
+        };
+        hit.onmouseleave = () => (tip.hidden = true);
+    });
+    $("#table").innerHTML = `<table><tr><th>年月</th>${selected ? "" : '<th class="num">収入</th>'}<th class="num">支出</th></tr>${months.map((month, i) =>
+        `<tr><td>${ymText(month)}</td>${selected ? "" : `<td class="num">${yen(income[i])}</td>`}<td class="num">${yen(expense[i])}</td></tr>`).join("")}</table>`;
+}
+
+states([["", "通常"], ["empty", "明細も取り込み元も0件"], ["error", "推移を読み込めない"]]);
+monthPicker($("#month"), MONTH, (month) => {
+    if (month !== MONTH) {
+        alert("モックのホームは、2030年4月だけを表示できます。");
+        $("#month input").value = MONTH;
+    }
+});
+$("#b1").innerHTML = seg("balance", BASIS, "paid", "月の収支の基準");
+$("#b2").innerHTML = seg("category", BASIS, "used", "カテゴリ別の支出の基準");
+$("#b3").innerHTML = seg("trend", BASIS, "paid", "月ごとの推移の基準");
+$("#clear").onclick = () => {
+    const cat = selected;
+    selectCategory(null);
+    ($(`.bar[data-cat="${cat}"]`) || $(".bar"))?.focus();
+};
+$("#empty").hidden = STATE !== "empty";
+$("#content").hidden = STATE === "empty";
+if (STATE !== "empty") {
+    $("#b1").onchange = showStats;
+    $("#b2").onchange = showBars;
+    $("#b3").onchange = showTrend;
+    showStats();
+    showBars();
+    showTrend();
+    if (STATE === "error") {
+        $("#trend").innerHTML = `<p class="error">読み込めませんでした。</p>
+            <button type="button" class="btn sub small">再読み込み</button>`;
+        $("#trend button").onclick = showTrend;
+        $("#table").innerHTML = "";
+    } else {
+        addEventListener("resize", showTrend);
+    }
+}
+</script>
+</body>
+</html>

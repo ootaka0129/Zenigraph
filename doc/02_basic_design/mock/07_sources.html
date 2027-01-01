@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>S-07 取り込み元の一覧（モック） - Zenigraph</title>
+    <link rel="stylesheet" href="mock.css">
+</head>
+<body data-page="sources">
+<main>
+    <div class="row"><h1>取り込み元</h1><a class="btn" href="08_source_form.html">＋ 取り込み元を追加する</a></div>
+    <p class="ok" id="message" role="status" hidden>取り込み元を保存しました。（モックのため、一覧には反映されません）</p>
+    <section class="card">
+        <div id="empty" class="stack" hidden><p>取り込み元がまだありません。カードやサービスごとに、CSVの読み取り方と締め日を設定します。</p></div>
+        <div class="tablewrap" id="list"><table><thead><tr><th>名前</th><th>締め日と支払日</th><th>文字コード</th><th>操作</th></tr></thead><tbody id="body"></tbody></table></div>
+    </section>
+</main>
+<script src="mock.js"></script>
+<script>
+states([["", "通常"], ["empty", "取り込み元が0件"]]);
+$("#message").hidden = !QUERY.has("saved");
+$("#empty").hidden = STATE !== "empty";
+$("#list").hidden = STATE === "empty";
+$("#body").innerHTML = SOURCES.map((s) => `<tr><td><b>${s.name}</b></td><td>${closingText(s)}</td><td>${s.charset}</td>
+    <td><a href="08_source_form.html?id=${s.id}">編集</a></td></tr>`).join("");
+</script>
+</body>
+</html>
