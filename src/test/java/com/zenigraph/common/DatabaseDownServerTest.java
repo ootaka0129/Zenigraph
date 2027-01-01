@@ -91,7 +91,8 @@ class DatabaseDownServerTest {
             return current.getLocalPort();
         }
 
-        int stop() throws IOException {
+        /** 中継を止め、つないでいる接続もすべて切る。 */
+        synchronized int stop() throws IOException {
             int port = server.getLocalPort();
             server.close();
             for (Socket socket : sockets) {
@@ -106,13 +107,33 @@ class DatabaseDownServerTest {
                 while (true) {
                     Socket client = current.accept();
                     Socket database = new Socket("127.0.0.1", 5433);
-                    sockets.addAll(List.of(client, database));
+                    if (!register(current, client, database)) {
+                        return;
+                    }
                     Thread.ofVirtual().start(() -> copy(client, database));
                     Thread.ofVirtual().start(() -> copy(database, client));
                 }
             } catch (IOException e) {
                 // 中継を止めたとき
             }
+        }
+
+        /**
+         * 中継を止めたときに切る対象に加える。
+         *
+         * <p>データベースにつないでいる間に中継が止められると、切る対象から漏れて、その接続だけが使え続ける。そのため、止める処理と同時に動かないようにし、すでに止められていれば、ここで切る。
+         *
+         * @return 中継がすでに止められていれば false
+         */
+        private synchronized boolean register(ServerSocket current, Socket client, Socket database)
+                throws IOException {
+            if (current.isClosed()) {
+                client.close();
+                database.close();
+                return false;
+            }
+            sockets.addAll(List.of(client, database));
+            return true;
         }
 
         private static void copy(Socket from, Socket to) {
