@@ -21,9 +21,10 @@
     <option th:each="number : ${numbers}" th:value="${number}" th:text="#{${optionKey}(${number})}"></option>
 </select>
 
-<!--/* 除外条件1件の入力欄と、削除のボタン。keyword: 初めに入れておく文字 */-->
+<!--/* 除外条件1件の入力欄と、削除のボタン。keyword: 初めに入れておく文字。
+       autocomplete: 欄の数が変わるため、「戻る」でブラウザが前の入力を復元すると、違う欄に入って条件が入れ替わる。復元させない */-->
 <div class="inline" th:fragment="keywordRow(keyword)">
-    <input class="t" type="text" name="keyword" maxlength="100" th:aria-label="#{source.keyword.label}" th:value="${keyword}">
+    <input class="t" type="text" name="keyword" maxlength="100" autocomplete="off" th:aria-label="#{source.keyword.label}" th:value="${keyword}">
     <button type="button" class="link" th:text="#{source.keyword.remove}">削除</button>
 </div>
 </html>

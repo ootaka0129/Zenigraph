@@ -29,10 +29,10 @@ public class SourceForm {
     /** 選べる文字コード。画面に表示する順 */
     static final List<String> CHARSETS = List.of(UTF_8, SHIFT_JIS);
 
-    /** 締め日と支払日の最大。31は月末を表す */
+    /** 締め日と支払日の最大。31は月末を表す。画面の選択肢も、同じ値までにする */
     private static final int LAST_DAY = 31;
 
-    /** 支払月を、締め日の月から何か月後まで選べるか */
+    /** 支払月を、締め日の月から何か月後まで選べるか。画面の選択肢も、同じ値までにする */
     private static final int MAX_MONTH_OFFSET = 12;
 
     @NotNull(message = "{source.name.required}")

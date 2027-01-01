@@ -49,10 +49,12 @@ function fillText(text, ...values) {
 /** 選ばれたファイルを読み込み、中身を表示する。選択が外れたら、表示も消す。 */
 async function loadFile() {
     const file = csvFile.files[0];
+    const isTooLarge = file && file.size > MAX_FILE_BYTES;
+    // 先に消す。読み込みに失敗したときに、前のファイルの中身を見ながら設定してしまうのを防ぐ
     csvBytes = null;
-    if (!file || file.size > MAX_FILE_BYTES) {
-        csvRows = [];
-        showPreview(file && previewError.dataset.tooLarge);
+    csvRows = [];
+    showPreview(isTooLarge ? previewError.dataset.tooLarge : "");
+    if (!file || isTooLarge) {
         return;
     }
     const bytes = await file.arrayBuffer();

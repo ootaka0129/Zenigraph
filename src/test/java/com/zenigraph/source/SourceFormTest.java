@@ -40,6 +40,13 @@ class SourceFormTest extends WebTest {
         assertErrorCount(html, 0);
     }
 
+    // T-S37のうち、自動で確かめられる部分。復元させると、「戻る」で条件が入れ替わる
+    @Test
+    void 除外条件の入力をブラウザに復元させない() throws Exception {
+        assertThat(html(get("/sources/new")))
+                .containsPattern("name=\"keyword\"[^>]* autocomplete=\"off\"");
+    }
+
     // T-S11
     @Test
     void 登録した内容が_編集の画面に表示される() throws Exception {
