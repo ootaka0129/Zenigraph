@@ -28,6 +28,7 @@ Spring Bootで作るWebアプリとし、自分のPCで起動してブラウザ�
 | テーブルの変更管理 | Flyway | テーブルの変更をSQLファイルで残し、自動で適用する | 決定 |
 | 画面の動き | JavaScript | グラフ、店名の候補（F-14）、基準の切り替え（F-13）に使う。ブラウザで書く処理が少なく、変換の準備が要らないため、TypeScriptは使わない | 決定 |
 | グラフ | Chart.js | カテゴリ別の支出（F-05）と月ごとの推移（F-06）に使う | 決定 |
+| 入力の検証 | Spring BootのValidation（`spring-boot-starter-validation`） | 手入力と設定の入力値をサーバー側で確認する（F-01、F-08） | 決定 |
 | CSVの読み取り | Apache Commons CSV | 引用符や区切りを正しく扱える。文字コードはJavaの標準機能で指定する（F-08） | 決定 |
 | テスト | JUnit | Spring Bootに含まれる | 決定 |
 | フォーマッタ、lint | Spotless | コードの書式をそろえ、違反があればビルドで知らせる | 決定 |
