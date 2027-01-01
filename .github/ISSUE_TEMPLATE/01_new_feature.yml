@@ -1,0 +1,39 @@
+name: 機能の新規作成
+description: 新しい機能を追加するときに使用
+title: "[新規] "
+body:
+  - type: markdown
+    attributes:
+      value: このIssueは公開されます。実際の家計データや個人情報は書かないでください。
+  - type: textarea
+    id: summary
+    attributes:
+      label: 概要
+      description: どのような機能を作るか
+    validations:
+      required: true
+  - type: textarea
+    id: background
+    attributes:
+      label: 目的・背景
+      description: なぜ必要か
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: 機能の内容
+      description: 画面、操作、入出力など
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: 完了条件
+      description: 何ができたら完了とするか
+      placeholder: "- [ ] "
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: 補足
+      description: 関連するIssueやドキュメントなど
