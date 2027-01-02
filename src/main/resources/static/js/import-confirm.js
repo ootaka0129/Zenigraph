@@ -149,11 +149,6 @@ function countAndTotal(targetRows) {
     return fillText(text, formatNumber(targetRows.length), formatNumber(total));
 }
 
-/** 3桁ごとに「,」で区切る。 */
-function formatNumber(number) {
-    return number.toLocaleString("ja-JP");
-}
-
 /** 画面の下の帯に、登録する支払月と件数を表示する。支払月が選ばれていなければ、何も表示しない。 */
 function showActionSummary(includedCount) {
     document.getElementById("summary").hidden = !isMonthSelected();

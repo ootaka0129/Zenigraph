@@ -59,12 +59,12 @@
 
 | ファイル | 役割 |
 |---|---|
-| [layout.html](../../../../resources/templates/fragments/layout.html) | すべての画面の枠。メニュー、完了のメッセージ、項目の誤り、選択肢のボタンの並び、保存のボタン、元に戻せない操作の前の確認のダイアログの部品がある |
+| [layout.html](../../../../resources/templates/fragments/layout.html) | すべての画面の枠。メニュー、完了のメッセージ、項目の誤り、選択肢のボタンの並び、表示する月の切り替え、読み込めなかったときの案内、保存のボタン、元に戻せない操作の前の確認のダイアログの部品がある |
 | [error.html](../../../../resources/templates/error.html) | すべてのエラーで共通の画面。見出しと説明は、状態コードに合わせて変わる |
 | [style.css](../../../../resources/static/css/style.css) | すべての画面の見た目（色、配置、幅の狭い画面での表示） |
-| [common.js](../../../../resources/static/js/common.js) | すべての画面の動き。送信のボタンを続けて押せなくし、削除や取り消しの前に確認し、JavaScriptが動くときだけ使えるものを表示し、誤りのある項目へ移動する。JSONを取得する処理、文言に値を入れる処理、CSVの大きさの上限もある |
+| [common.js](../../../../resources/static/js/common.js) | すべての画面の動き。送信のボタンを続けて押せなくし、削除や取り消しの前に確認し、JavaScriptが動くときだけ使えるものを表示し、誤りのある項目へ移動する。JSONを取得する処理、文言に値を入れる処理、数を「,」で区切る処理、年月の欄を変えたときの処理、CSVの大きさの上限もある |
 
-JavaScriptは、HTMLの中には書かず、画面ごとのファイルに分けています。`common.js` には、どの画面でも使う処理だけを置きます。
+JavaScriptは、HTMLの中には書かず、画面ごとのファイルに分けています。`common.js` には、2つ以上の画面で使う処理だけを置きます。
 
 ### 設定と文言
 
@@ -84,6 +84,7 @@ JavaScriptは、HTMLの中には書かず、画面ごとのファイルに分け
 | [ErrorReporterTest.java](../../../../../test/java/com/zenigraph/common/ErrorReporterTest.java) | 状態コードの決め方と、ログに残す内容を確かめる |
 | [InputTextTest.java](../../../../../test/java/com/zenigraph/common/InputTextTest.java) | 空白の除き方と、長い数字の見つけ方を確かめる |
 | [ClockConfigTest.java](../../../../../test/java/com/zenigraph/common/ClockConfigTest.java) | 時計が日本時間であることを確かめる |
+| [DatabaseConnectionTest.java](../../../../../test/java/com/zenigraph/common/DatabaseConnectionTest.java) | アプリが起動し、テスト専用の、決めた版のデータベースにつながることを確かめる |
 | [LombokUsageTest.java](../../../../../test/java/com/zenigraph/common/LombokUsageTest.java) | 使ってよいと決めたLombokの機能だけを使っていることを確かめる |
 | [PackageDependencyTest.java](../../../../../test/java/com/zenigraph/common/PackageDependencyTest.java) | 機能のフォルダどうしを、設計で決めた向きだけに使っていることを確かめる |
 | [FailingController.java](../../../../../test/java/com/zenigraph/common/FailingController.java) | テストではなく、わざとエラーを起こす補助。上のサーバーのテストで使う |

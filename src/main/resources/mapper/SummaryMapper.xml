@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zenigraph.home.SummaryMapper">
+
+    <!-- 基準に合わせた、明細を月に分ける日付の列 -->
+    <sql id="dateColumn">
+        <choose>
+            <when test="basis.name() == 'USED'">e.used_on</when>
+            <otherwise>e.paid_on</otherwise>
+        </choose>
+    </sql>
+
+    <!-- 削除と取り消しをした明細を除く条件まで含め、すべての集計で使う -->
+    <sql id="isActiveInPeriod">
+            e.deleted_at IS NULL
+            AND <include refid="dateColumn"/> &gt;= #{from}
+            AND <include refid="dateColumn"/> &lt; #{to}
+    </sql>
+
+    <!-- 収入と支出の合計。当てはまる明細がないと sum がNULLになるため、0にする -->
+    <sql id="incomeAndExpense">
+            coalesce(sum(e.amount) FILTER (WHERE e.entry_type = 'INCOME'), 0) AS income,
+            coalesce(sum(e.amount) FILTER (WHERE e.entry_type = 'EXPENSE'), 0) AS expense
+    </sql>
+
+    <select id="hasData" resultType="boolean">
+        SELECT
+            EXISTS (
+                SELECT
+                    1
+                FROM
+                    entries e
+                WHERE
+                    e.deleted_at IS NULL
+            )
+            OR EXISTS (
+                SELECT
+                    1
+                FROM
+                    import_sources s
+            ) AS has_data
+    </select>
+
+    <select id="findBalance" resultType="com.zenigraph.home.BalanceRecord">
+        SELECT
+            <include refid="incomeAndExpense"/>
+        FROM
+            entries e
+        WHERE
+            <include refid="isActiveInPeriod"/>
+    </select>
+
+    <select id="findCategoryTotals" resultType="com.zenigraph.home.CategoryTotal">
+        SELECT
+            c.id AS category_id,
+            c.name,
+            sum(e.amount) AS total
+        FROM
+            entries e
+            INNER JOIN categories c
+                ON c.id = e.category_id
+        WHERE
+            <include refid="isActiveInPeriod"/>
+            AND e.entry_type = 'EXPENSE'
+        GROUP BY
+            c.id,
+            c.name,
+            c.sort_order
+        ORDER BY
+            total DESC,
+            c.sort_order
+    </select>
+
+    <!-- timestamp に変えるのは、date のまま date_trunc に渡すと、タイムゾーン付きの日時になり、結果が接続の設定に左右されるため -->
+    <select id="findTrend" resultType="com.zenigraph.home.TrendRecord">
+        SELECT
+            CAST(date_trunc('month', CAST(<include refid="dateColumn"/> AS timestamp)) AS date) AS month,
+            <include refid="incomeAndExpense"/>
+        FROM
+            entries e
+        WHERE
+            <include refid="isActiveInPeriod"/>
+        <if test="categoryId != null">
+            AND e.category_id = #{categoryId}
+        </if>
+        GROUP BY
+            month
+        ORDER BY
+            month
+    </select>
+
+</mapper>

@@ -14,22 +14,10 @@
 
     <!--/* autocomplete: 「戻る」で、ブラウザが変えた後の値を復元すると、表示中の明細の条件と食い違うため、復元させない */-->
     <form class="card row" id="filter" method="get" autocomplete="off" th:action="@{/entries}">
-        <div class="month">
-            <a th:if="${month.isAfter(minMonth)}" th:aria-label="#{entry.list.previousMonth}"
-                th:href="@{/entries(month=${month.minusMonths(1)},basis=${basis},categoryId=${categoryId})}">‹</a>
-            <button type="button" disabled th:unless="${month.isAfter(minMonth)}" th:aria-label="#{entry.list.previousMonth}">‹</button>
-            <input type="month" name="month" required pattern="20[0-9]{2}-(0[1-9]|1[0-2])" th:aria-label="#{entry.list.month}"
-                th:value="${month}" th:min="${minMonth}" th:max="${maxMonth}">
-            <a th:if="${month.isBefore(maxMonth)}" th:aria-label="#{entry.list.nextMonth}"
-                th:href="@{/entries(month=${month.plusMonths(1)},basis=${basis},categoryId=${categoryId})}">›</a>
-            <button type="button" disabled th:unless="${month.isBefore(maxMonth)}" th:aria-label="#{entry.list.nextMonth}">›</button>
-        </div>
-        <span class="seg" role="radiogroup" th:aria-label="#{entry.basis.label}">
-            <label th:each="option : ${bases}">
-                <input type="radio" name="basis" th:value="${option}" th:checked="${option == basis}">
-                <span th:text="#{'entry.basis.' + ${option}}"></span>
-            </label>
-        </span>
+        <div th:replace="~{fragments/layout :: monthPicker(
+            @{/entries(month=${month.minusMonths(1)},basis=${basis},categoryId=${categoryId})},
+            @{/entries(month=${month.plusMonths(1)},basis=${basis},categoryId=${categoryId})})}"></div>
+        <span th:replace="~{fragments/entry-fields :: basisButtons('basis', ${basis}, 'entry.basis.label')}"></span>
         <select name="categoryId" th:aria-label="#{entry.categoryId.label}">
             <option value="" th:text="#{entry.list.allCategories}">すべてのカテゴリ</option>
             <optgroup th:each="group : ${categories}" th:label="#{'entry.entryType.' + ${group.key}}">

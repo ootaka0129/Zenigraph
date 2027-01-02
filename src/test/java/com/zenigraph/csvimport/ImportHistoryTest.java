@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.jayway.jsonpath.JsonPath;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -112,7 +113,7 @@ class ImportHistoryTest extends ImportTest {
                 .doesNotContain("<b>カードB");
     }
 
-    // T-I72。集計は、ホームの画面を作るときに確かめる（T-H21）
+    // T-I72。集計は、次のテストで確かめる
     @Test
     void 取り消すと_明細が一覧_候補_重複の確認から消え_店名の記録は残る() throws Exception {
         long manual = data.manual("2030-04-09", 500, "見本青果店");
@@ -138,6 +139,22 @@ class ImportHistoryTest extends ImportTest {
         // 手入力と、ほかの取り込みの明細は変わらない
         assertThat(data.row(manual)).endsWith("|有効");
         assertThat(open("/entries?month=2030-06")).contains("1件</p>", "600円");
+    }
+
+    // T-I72、T-H21
+    @Test
+    void 取り込むと集計に加わり_取り消すと集計から消える() throws Exception {
+        data.manual("2030-05-09", 500, "見本青果店");
+
+        register("2030-05", "2030/4/1,1000,見本書店", "2030/4/2,-300,見本書店");
+
+        assertExpense("2030-05", "PAID", 1200);
+        assertExpense("2030-04", "USED", 700);
+
+        cancel(lastImportId());
+
+        assertExpense("2030-05", "PAID", 500);
+        assertExpense("2030-04", "USED", 0);
     }
 
     // T-I73
@@ -220,6 +237,19 @@ class ImportHistoryTest extends ImportTest {
     /** CSVを、選んだ支払月の取り込みとして登録する。 */
     private void register(String paymentMonth, String... lines) throws Exception {
         register(ImportRequest.of(confirmHtml(sourceId, lines)).month(paymentMonth), paymentMonth);
+    }
+
+    /** ホームの3つの集計で、その月の支出の合計が、どれも同じ額になることを確かめる。 */
+    private void assertExpense(String month, String basis, int expected) throws Exception {
+        String query = "?month=" + month + "&basis=" + basis;
+        String balance = html(get("/api/summary/balance" + query));
+        String categories = html(get("/api/summary/categories" + query));
+        String trend = html(get("/api/summary/trend" + query));
+
+        assertThat((Integer) JsonPath.read(balance, "$.expense")).isEqualTo(expected);
+        List<Integer> totals = JsonPath.read(categories, "$.categories[*].total");
+        assertThat(totals.stream().mapToInt(Integer::intValue).sum()).isEqualTo(expected);
+        assertThat((Integer) JsonPath.read(trend, "$.months[11].expense")).isEqualTo(expected);
     }
 
     /** 取り込みを取り消し、履歴に移ることを確かめる。 */
