@@ -49,7 +49,7 @@
         },
         {
             "label": "DBを停止",
-            "detail": "DBを停止する。データは残る",
+            "detail": "DBを停止する。Dockerで起動したアプリも一緒に止まる。データは残る",
             "type": "process",
             "command": "docker",
             "args": [
@@ -58,6 +58,8 @@
                 ".env",
                 "-f",
                 "docker/compose.yaml",
+                "--profile",
+                "app",
                 "down"
             ],
             "options": {
