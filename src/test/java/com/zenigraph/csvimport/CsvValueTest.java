@@ -199,6 +199,19 @@ class CsvValueTest {
         assertThat(withHeader).isEqualTo(withoutHeader);
     }
 
+    // T-I26。利用金額の次に、支払金額が並ぶ例
+    @ParameterizedTest
+    @CsvSource({"999, true", "-999, true", "1000, false", "-1000, false"})
+    void 千円以上の明細が1件でもあれば_どの明細にも印を付けない(int otherAmount, boolean isMaybeSplit) {
+        CsvResult result =
+                CsvSetting.detailsOnly()
+                        .read("2030/4/1,見本書店,500,500", "2030/4/2,見本青果店," + otherAmount + ",備考");
+
+        assertThat(result.details())
+                .extracting(Detail::isAmountMaybeSplit)
+                .containsExactly(isMaybeSplit, false);
+    }
+
     @Test
     void 店名の中の改行は_種類が違っても同じ店名にする() {
         CsvResult result =

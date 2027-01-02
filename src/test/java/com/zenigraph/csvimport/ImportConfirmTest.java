@@ -191,12 +191,11 @@ class ImportConfirmTest extends ImportTest {
     // T-I26
     @Test
     void 金額が分かれているおそれのある明細に印を付け_件数を知らせる() throws Exception {
-        String html = confirmHtml(sourceId, "2030/4/1,1,000", "2030/4/2,1000,見本書店");
+        String html = confirmHtml(sourceId, "2030/4/1,1,000", "2030/4/2,900,見本書店");
 
         assertThat(rows(html))
                 .containsExactly(
-                        "✓ 2030/04/01 000 ⚠ 金額が「,」で分かれているおそれ 1円 未分類",
-                        "✓ 2030/04/02 見本書店 1,000円 未分類");
+                        "✓ 2030/04/01 000 ⚠ 金額が「,」で分かれているおそれ 1円 未分類", "✓ 2030/04/02 見本書店 900円 未分類");
         assertThat(summary(html))
                 .contains("金額が「,」で2つの列に分かれているおそれのある明細が1件あります。")
                 .contains("元のCSVの金額と同じか確かめてください。");

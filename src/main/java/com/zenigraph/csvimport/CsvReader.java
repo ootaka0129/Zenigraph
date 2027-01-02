@@ -227,7 +227,9 @@ final class CsvReader {
             return CsvResult.failed(new Failure(FailureReason.NO_DETAILS, null));
         }
         return new CsvResult(
-                details,
+                hasUnsplitAmount()
+                        ? details.stream().map(Detail::withUnsplitAmount).toList()
+                        : details,
                 excludedCount,
                 source.hasTotalRow() ? excludedTotal : null,
                 source.hasTotalRow() ? csvTotal : null,
@@ -494,6 +496,15 @@ final class CsvReader {
         return next != null
                 && SPLIT_AMOUNT_HEAD.matcher(amount).matches()
                 && SPLIT_AMOUNT_TAIL.matcher(next).matches();
+    }
+
+    /**
+     * 金額が「,」で分かれていないCSVと分かるかを、1,000円以上の明細があるかで調べる。
+     *
+     * <p>金額が分かれるCSVでは、1,000円以上の金額は必ず分かれ、1,000円以上とは読み取れない。利用金額の次に支払金額が並ぶCSVなどで、正しい明細に毎回印が付くのを防ぐために使う。
+     */
+    private boolean hasUnsplitAmount() {
+        return details.stream().anyMatch(detail -> Math.abs((long) detail.amount()) >= 1000);
     }
 
     /**
