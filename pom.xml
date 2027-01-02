@@ -79,6 +79,18 @@
                 <artifactId>spring-boot-maven-plugin</artifactId>
             </plugin>
             <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <!-- 環境変数 SPRING_DATASOURCE_URL などが家計用を指していても、テスト用のデータベースにつなぐ -->
+                    <systemPropertyVariables>
+                        <spring.datasource.url>jdbc:postgresql://127.0.0.1:5433/zenigraph_test</spring.datasource.url>
+                        <spring.datasource.username>zenigraph_test</spring.datasource.username>
+                        <spring.datasource.password>zenigraph_test</spring.datasource.password>
+                    </systemPropertyVariables>
+                </configuration>
+            </plugin>
+            <plugin>
                 <groupId>com.diffplug.spotless</groupId>
                 <artifactId>spotless-maven-plugin</artifactId>
                 <version>${spotless.version}</version>
