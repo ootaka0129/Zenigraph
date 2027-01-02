@@ -8,8 +8,7 @@
 - 読み取った明細、支払月、合計が正しいかを、画面で確かめる
 - 手入力の明細や、取り込み済みの明細との重なりを知らせる。金額が「,」で2つの列に分かれているおそれも知らせる
 - 支払月とカテゴリを変え、手入力と重なる明細を登録するかを選んで、まとめて登録する
-
-取り込みの履歴と取り消しは、まだ作っていません。そのため、今だけ、登録した後は明細の一覧に移ります。
+- 取り込みの履歴を見て、CSV単位で取り消す。取り消した月は、もう一度取り込める
 
 ## まず読むファイル
 
@@ -19,8 +18,8 @@
 
 | ファイル | 役割 |
 |---|---|
-| [ImportController.java](ImportController.java) | CSVを選ぶ画面、確認画面、登録の要求を最初に受け取る（Controller）。確認中の内容をセッション（ブラウザごとに、サーバーのメモリに置く情報）に出し入れし、次に表示する画面か移動先を決める |
-| [ImportService.java](ImportService.java) | 取り込みの処理の中心（Service）。取り込み元を確認し、読み取った明細にカテゴリを割り当て、登録済みの明細との重なりを探し、確認した内容を登録する |
+| [ImportController.java](ImportController.java) | 履歴、取り消し、CSVを選ぶ画面、確認画面、登録の要求を最初に受け取る（Controller）。確認中の内容をセッション（ブラウザごとに、サーバーのメモリに置く情報）に出し入れし、次に表示する画面か移動先を決める |
+| [ImportService.java](ImportService.java) | 取り込みの処理の中心（Service）。取り込み元を確認し、読み取った明細にカテゴリを割り当て、登録済みの明細との重なりを探し、確認した内容を登録する。履歴の取り出しと、取り消しもここで行う |
 | [ImportMapper.java](ImportMapper.java) | 取り込み（どの取り込み元の、どの支払月か）を読み書きするSQLの呼び出し口（Mapper）。SQLの本体は `ImportMapper.xml` にある |
 | [CsvReader.java](CsvReader.java) | CSVを文字、行、列に分け、日付、店名、金額を読み取る |
 | [CsvResult.java](CsvResult.java) | `CsvReader` の結果。明細か、読み取れない理由のどちらかを持つ |
@@ -29,6 +28,8 @@
 | [ImportForm.java](ImportForm.java) | 確認画面から送られた値を、文字のまま入れる |
 | [ImportSelection.java](ImportSelection.java) | `ImportForm` の文字を読み取った、利用者の選択。カテゴリの変更と、重なる明細を登録するか |
 | [ImportPlan.java](ImportPlan.java) | 登録する内容。`ImportReview` に、利用者の選択と、今の手入力との重なりを合わせたもの。確認中に変わった重なりも分かる |
+| [ImportRecord.java](ImportRecord.java) | データベースから取り出した、取り込み1件分の値。明細の件数と合計も持つ |
+| [ImportHistory.java](ImportHistory.java) | 履歴の画面の1行分の値。`ImportRecord` の支払月を年月に、日時を日本時間に直したもの |
 
 ### ファイルを分けている理由
 
@@ -40,9 +41,10 @@
 
 | SQLと画面 | 役割 |
 |---|---|
-| [ImportMapper.xml](../../../../resources/mapper/ImportMapper.xml) | 取り込みを登録するSQLと、取り込み済みの支払月を探すSQL |
-| [EntryMapper.xml](../../../../resources/mapper/EntryMapper.xml) | 手入力の明細と取り込み済みの明細を探すSQLと、明細をまとめて登録するSQL |
+| [ImportMapper.xml](../../../../resources/mapper/ImportMapper.xml) | 取り込みの履歴を取り出し、登録し、取り消すSQLと、取り込み済みの支払月を探すSQL |
+| [EntryMapper.xml](../../../../resources/mapper/EntryMapper.xml) | 手入力の明細と取り込み済みの明細を探すSQLと、明細をまとめて登録、削除するSQL |
 | [CategoryMapper.xml](../../../../resources/mapper/CategoryMapper.xml) | 店名とカテゴリの記録を取り出し、保存するSQL。[category](../category/README.md) を通して使う |
+| [list.html](../../../../resources/templates/imports/list.html) | 取り込みの履歴の画面。取り消しの確認のダイアログも含む |
 | [new.html](../../../../resources/templates/imports/new.html) | CSVを選ぶ画面。取り込めない理由もここに表示する |
 | [confirm.html](../../../../resources/templates/imports/confirm.html) | 取り込む内容の確認画面 |
 | [import-new.js](../../../../resources/static/js/import-new.js) | CSVを選ぶ画面の動き。選んだ取り込み元の締め日を表示し、大きすぎるファイルを送る前に止める |
@@ -58,9 +60,11 @@
 | [ImportConfirmTest.java](../../../../../test/java/com/zenigraph/csvimport/ImportConfirmTest.java) | 確認画面の内容、重なり、確認番号、やり直しを確かめる |
 | [ImportRegisterTest.java](../../../../../test/java/com/zenigraph/csvimport/ImportRegisterTest.java) | 登録される内容と、登録せずに確認画面を表示し直す場合を確かめる |
 | [ImportRegisterFailureTest.java](../../../../../test/java/com/zenigraph/csvimport/ImportRegisterFailureTest.java) | 登録の途中で失敗したときに何も残らないことと、登録している間に別の操作が終わった場合を確かめる |
+| [ImportHistoryTest.java](../../../../../test/java/com/zenigraph/csvimport/ImportHistoryTest.java) | 履歴の並び順と表示、取り消した後の明細、もう一度の取り込み、取り消せない場合を確かめる |
+| [ImportCancelFailureTest.java](../../../../../test/java/com/zenigraph/csvimport/ImportCancelFailureTest.java) | 取り消しの途中で失敗したときに、取り込みも明細も残ることを確かめる |
 | [ImportServerTest.java](../../../../../test/java/com/zenigraph/csvimport/ImportServerTest.java) | 実際のサーバーを動かし、ファイルの大きさ、壊れた形式の送信、一時ファイル、ログ、時間切れ、同時の登録、多すぎる項目を確かめる |
 | [CsvSetting.java](../../../../../test/java/com/zenigraph/csvimport/CsvSetting.java) | テストではなく、`CsvReader` のテストが使う補助。読み取り方の設定を用意する |
-| [ImportTest.java](../../../../../test/java/com/zenigraph/csvimport/ImportTest.java) | テストではなく、画面のテストの土台。架空のCSVを送り、確認画面を開く |
+| [ImportTest.java](../../../../../test/java/com/zenigraph/csvimport/ImportTest.java) | テストではなく、画面のテストの土台。架空のCSVを送り、確認画面を開き、登録する |
 | [ImportRequest.java](../../../../../test/java/com/zenigraph/csvimport/ImportRequest.java) | テストではなく、登録のテストが使う補助。確認画面のHTMLにある値から、登録の送信を作る |
 
 `import-new.js` と `import-confirm.js` の動きを確かめる自動テストはありません。ブラウザで確かめます。画面の枠など、ほかの機能と共通のものは [common](../common/README.md) にあります。
@@ -92,11 +96,22 @@ CSVの内容は、ファイルに書き出さず、メモリの中だけで扱�
 2. 確認番号を調べ、`ImportSelection` が選択を読み取る。画面の操作では起こらない値があれば、400にする
 3. `ImportService` の `validate` が、支払月、合計、登録する明細の件数を確認する
 4. `ImportService` の `register` が、手入力との重なりをもう一度調べ、画面に出したものと同じなら、取り込み、明細、店名とカテゴリの記録をまとめて登録する
-5. セッションの内容を破棄し、登録した明細の一覧へ移る
+5. セッションの内容を破棄し、取り込みの履歴へ移る
 
 3で誤りがあるか、4で重なりが変わっていれば、登録せずに、選んだ内容を残して確認画面を表示し直します。重なりが変わった明細には、印が付きます。
 
 二重に登録しないよう、1から5までは1件ずつ処理します（`synchronized`）。4は、途中で失敗したときに一部だけが残らないよう、まとめて成功するか、まとめて取り消します（トランザクション）。
+
+### 履歴を見て、取り消す
+
+1. メニューの「CSV取り込み」を押すと、`list` が呼ばれ、`list.html` を表示する。取り消した取り込みも、件数と合計を付けて残す
+2. 「取り消す」を押すと、[common.js](../../../../resources/static/js/common.js) が確認のダイアログを開く。確認を出せないまま取り消さないよう、JavaScriptが動かないときは「取り消す」を表示しない
+3. ダイアログでもう一度「取り消す」を押すと、`cancel` が呼ばれる。取り込みが存在しないか、取り消し済みなら、404にする
+4. `ImportService` の `cancel` が、取り込みと明細をまとめて論理削除（削除した日時を入れ、行は残すこと）し、履歴へ戻る。片方だけが残らないよう、1つのトランザクションにまとめる
+
+店名とカテゴリの記録は残し、次の取り込みで使います。
+
+確認画面から履歴を開くリンクは、別のタブで開きます。画面を離れると、選んだ支払月、カテゴリ、チェックが消えるためです。
 
 ### 同じ決まりが2か所にあるもの
 
@@ -104,6 +119,6 @@ CSVの内容は、ファイルに書き出さず、メモリの中だけで扱�
 
 ## 設計書
 
-- [CSVの取り込み](../../../../../../doc/03_detailed_design/04_csv_import.md)（詳細設計）の1〜5章
+- [CSVの取り込み](../../../../../../doc/03_detailed_design/04_csv_import.md)（詳細設計）
 - [取り込み元の設定](../../../../../../doc/03_detailed_design/03_import_sources.md)（詳細設計）の4章「行の扱い」と、5章「支払日の計算」
 - [CSVの取り込みの確認項目](../../../../../../doc/04_test/04_csv_import.md)

@@ -18,6 +18,7 @@
 
         <div class="errbox" role="alert" th:if="${reviewNotFound}">
             <p th:text="#{import.confirm.notFound}"></p>
+            <a th:href="@{/imports}" th:text="#{import.history.open}">取り込みの履歴を開く</a>
         </div>
         <div class="errbox" role="alert" th:if="${failure}">
             <p th:text="#{${'import.failure.' + failure.reason}(${failure.rowNumber})}"></p>
@@ -74,7 +75,10 @@
             <p class="hint" id="file-hint" th:text="#{import.file.hint}"></p>
         </div>
 
-        <div class="field"><button class="btn" th:text="#{import.new.submit}">内容を確認する</button></div>
+        <div class="field inline">
+            <button class="btn" th:text="#{import.new.submit}">内容を確認する</button>
+            <a th:href="@{/imports}" th:text="#{import.new.backToHistory}">履歴に戻る</a>
+        </div>
     </form>
 </main>
 </body>

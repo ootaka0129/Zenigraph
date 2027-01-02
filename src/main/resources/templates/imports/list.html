@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org"
+    th:replace="~{fragments/layout :: page('import.history.title', 'imports', ~{::main}, ~{})}">
+<body>
+<main data-reload-on-back>
+    <div class="row">
+        <h1 th:text="#{import.history.title}">取り込みの履歴</h1>
+        <a class="btn" th:href="@{/imports/new}" th:text="#{import.history.new}">CSVを取り込む</a>
+    </div>
+    <p th:replace="~{fragments/layout :: message}"></p>
+
+    <section class="card">
+        <p class="hint count" th:if="${histories.empty}" th:text="#{import.history.empty}"></p>
+        <noscript th:unless="${histories.empty}"><p class="hint count" th:text="#{import.history.needsScript}"></p></noscript>
+        <div class="tablewrap" th:unless="${histories.empty}">
+            <table>
+                <thead>
+                    <tr>
+                        <th th:text="#{import.history.source}">取り込み元</th>
+                        <th th:text="#{import.history.paymentMonth}">支払月</th>
+                        <th class="num" th:text="#{import.history.count}">件数</th>
+                        <th class="num" th:text="#{import.history.total}">合計</th>
+                        <th th:text="#{import.history.importedAt}">取り込んだ日時</th>
+                        <th th:text="#{import.history.status}">状態</th>
+                        <th th:text="#{import.history.operations}">操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="history : ${histories}" th:classappend="${history.isCanceled} ? 'skipped'"
+                        th:with="month=#{import.history.month(${#temporals.format(history.paymentMonth, 'yyyy')}, ${#temporals.format(history.paymentMonth, 'M')})},
+                            count=#{import.history.entryCount(${history.entryCount})}">
+                        <td class="shop" th:text="${history.sourceName}"></td>
+                        <td class="nw" th:text="${month}"></td>
+                        <td class="num" th:text="${count}"></td>
+                        <td class="num" th:text="#{common.yen(${history.total})}"></td>
+                        <td class="nw" th:text="${#temporals.format(history.importedAt, 'yyyy/MM/dd HH:mm')}"></td>
+                        <td class="nw"><span class="tag" th:classappend="${history.isCanceled} ? 'off' : 'done'"
+                            th:text="${history.isCanceled} ? #{import.history.canceled} : #{import.history.active}"></span></td>
+                        <td class="nw">
+                            <!--/* 確認のダイアログを出せないときに、確認なしで取り消されるのを防ぐため、JavaScriptが動くまで隠す */-->
+                            <form method="post" data-needs-script hidden th:unless="${history.isCanceled}"
+                                th:action="@{/imports/{id}/cancel(id=${history.id})}" data-confirm="cancel-dialog"
+                                th:data-summary="#{import.cancel.summary(${history.sourceName}, ${month}, ${count})}">
+                                <button class="link" th:aria-label="#{import.history.cancelLabel(${history.sourceName}, ${month})}"
+                                    th:text="#{import.history.cancel}">取り消す</button>
+                            </form>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <dialog th:replace="~{fragments/layout :: confirmDialog('cancel-dialog', 'import.cancel.title', 'import.cancel.text', 'import.cancel.ok')}"></dialog>
+</main>
+</body>
+</html>

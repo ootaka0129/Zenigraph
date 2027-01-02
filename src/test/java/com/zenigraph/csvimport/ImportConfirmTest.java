@@ -209,7 +209,9 @@ class ImportConfirmTest extends ImportTest {
 
         assertThat(confirmHtml(sourceId, "2030/4/2,2000,見本青果店"))
                 .contains("id=\"paymentMonth-error\">2030年5月支払い分は取り込み済みです。")
-                .contains("data-imported-months=\"2030-05\"");
+                .contains("data-imported-months=\"2030-05\"")
+                .containsPattern(
+                        "<p class=\"hint\" id=\"imported-month-link\">\\s*" + HISTORY_LINK);
     }
 
     // T-I46。30分たった後は、実際のサーバー（ImportServerTest）で確かめる
@@ -269,7 +271,8 @@ class ImportConfirmTest extends ImportTest {
                 .andExpect(status().isFound())
                 .andExpect(redirectedUrl("/imports/new"));
 
-        assertThat(open("/imports/new")).contains(NOT_FOUND);
+        assertThat(open("/imports/new"))
+                .containsPattern(NOT_FOUND + "</p>\\s*<a href=\"/imports\">取り込みの履歴を開く</a>");
         assertThat(open("/imports/new")).doesNotContain(NOT_FOUND);
     }
 }

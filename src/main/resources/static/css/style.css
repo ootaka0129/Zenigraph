@@ -342,6 +342,11 @@ td.nw {
     font-weight: 700;
 }
 
+.tag.off {
+    color: var(--sub);
+    background: var(--field);
+}
+
 .tag.caution {
     border: 1px solid rgba(251, 191, 36, .5);
     background: rgba(251, 191, 36, .1);
@@ -363,6 +368,11 @@ tr.overlap td {
     background: rgba(251, 191, 36, .1);
 }
 
+/* 取り消した取り込みと、CSVの読み飛ばす行 */
+tr.skipped td {
+    color: var(--sub);
+}
+
 .link {
     border: 0;
     background: none;
@@ -372,6 +382,11 @@ tr.overlap td {
     cursor: pointer;
     padding: 0;
     margin-left: 12px;
+}
+
+/* 左に並ぶ操作がないとき */
+td>form:first-child .link {
+    margin-left: 0;
 }
 
 input.t,select,textarea {
@@ -721,10 +736,6 @@ html:has(.actionbar) {
 
 .preview .selected {
     background: var(--soft);
-}
-
-.preview .skipped td {
-    color: var(--sub);
 }
 
 .hint.count {

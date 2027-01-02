@@ -183,6 +183,16 @@
             <include refid="isActiveManual"/>
     </update>
 
+    <update id="deleteImported">
+        UPDATE entries
+        SET
+            deleted_at = now(),
+            updated_at = now()
+        WHERE
+            import_id = #{importId}
+            AND deleted_at IS NULL
+    </update>
+
     <!-- DISTINCT では、最後に使った日で並べられない -->
     <select id="findShopNames" resultType="string">
         SELECT

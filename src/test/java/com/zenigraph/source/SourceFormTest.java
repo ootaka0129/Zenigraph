@@ -362,7 +362,7 @@ class SourceFormTest extends WebTest {
         assertThat(data.keywords(id)).isEmpty();
     }
 
-    // T-S41、T-S42（明細の一覧だけ。取り込みの履歴の画面は、まだない）
+    // T-S41、T-S42
     @Test
     void 設定を変えても取り込み済みの明細は変わらず_名前だけが新しくなる() throws Exception {
         long entry = data.imported("2030-04-12", "2030-05-20", 4980, "残高チャージ", data.food());
@@ -377,6 +377,7 @@ class SourceFormTest extends WebTest {
         assertThat(html(get("/entries?month=2030-05")))
                 .contains(">残高チャージ</td>", ">カードB</td>")
                 .doesNotContain("カードA");
+        assertThat(html(get("/imports"))).contains(">カードB</td>").doesNotContain("カードA");
     }
 
     /** 日付、店名、金額の列の番号だけを変えた内容を作る。順番は画面と同じ。 */

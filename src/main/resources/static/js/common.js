@@ -68,6 +68,11 @@ document.addEventListener("submit", (event) => {
 
 // --- 画面を開いたとき ---
 
+// JavaScriptが動くときだけ使えるものは、HTMLでは隠してある
+document.querySelectorAll("[data-needs-script]").forEach((element) => {
+    element.hidden = false;
+});
+
 /** 誤りのある最初の項目に移動し、画面の下のほうの誤りにも気づけるようにする。選択肢の並びでは、隠れて使えないものを除いた最初のものに移る。 */
 function focusFirstInvalid() {
     const invalid = document.querySelector("[aria-invalid]");

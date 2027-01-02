@@ -23,7 +23,7 @@ class ImportRegisterTest extends ImportTest {
 
     // T-I67。登録した後は、確認の内容を破棄する
     @Test
-    void JavaScriptを使わなくても_割り当てたカテゴリのまま登録し_登録した明細の一覧に移る() throws Exception {
+    void JavaScriptを使わなくても_割り当てたカテゴリのまま登録し_履歴に移る() throws Exception {
         data.shopCategory("見本書店", data.food());
         String html = confirmHtml(sourceId, "2030/4/2,\"1,800\",見本書店", "2030/4/5,-500,");
 
@@ -35,9 +35,9 @@ class ImportRegisterTest extends ImportTest {
                         "EXPENSE|2030-04-02|2030-05-05|1800|見本書店|NULL|食費|NULL|有効",
                         "EXPENSE|2030-04-05|2030-05-05|-500|NULL|NULL|未分類|NULL|有効");
         assertThat(data.shopCategories()).containsExactly("見本書店=食費");
-        assertThat(open("/entries?month=2030-05&basis=PAID"))
-                .contains("2件の明細を取り込みました。", "見本書店")
-                .contains("2件</p>");
+        assertThat(open("/imports")).contains("2件の明細を取り込みました。");
+        assertThat(open("/imports")).doesNotContain("件の明細を取り込みました。");
+        assertThat(open("/entries?month=2030-05&basis=PAID")).contains("見本書店", "2件</p>");
 
         assertRejectedAsNotFound(ImportRequest.of(html));
         assertThat(data.count()).isEqualTo(2);
@@ -184,7 +184,10 @@ class ImportRegisterTest extends ImportTest {
                                 .category(1, data.food())
                                 .without("include"));
 
-        assertThat(shownAgain).contains("id=\"paymentMonth-error\">2030年6月支払い分は取り込み済みです。");
+        assertThat(shownAgain)
+                .contains("id=\"paymentMonth-error\">2030年6月支払い分は取り込み済みです。")
+                .containsPattern(
+                        "<p class=\"hint\" id=\"imported-month-link\">\\s*" + HISTORY_LINK);
         assertThat(ImportRequest.checkedRows(shownAgain)).containsExactly("3");
         assertThat(shownMonth(shownAgain)).isEqualTo("2030-06");
         assertThat(rows(shownAgain).get(0)).endsWith("100円 食費").doesNotContain("新しく重なりました");
@@ -225,7 +228,8 @@ class ImportRegisterTest extends ImportTest {
         String html = confirmHtml(sourceId, "2030/4/1,100,見本書店");
 
         assertThat(registerAgain(ImportRequest.of(html).month(month)))
-                .contains("id=\"paymentMonth-error\">支払月を選んでください。</p>");
+                .contains("id=\"paymentMonth-error\">支払月を選んでください。</p>")
+                .contains("id=\"imported-month-link\" hidden=");
         assertThat(data.count()).isZero();
     }
 
@@ -274,7 +278,9 @@ class ImportRegisterTest extends ImportTest {
         register(ImportRequest.of(confirmHtml(sourceId, lines)), "2030-05");
 
         String html = confirmHtml(sourceId, lines);
-        assertThat(html).contains("カードAに、日付、金額、店名が同じ明細が2件あります。");
+        assertThat(html)
+                .contains("カードAに、日付、金額、店名が同じ明細が2件あります。")
+                .containsPattern("二重に取り込もうとしていないか[^/]*</span>\\s*" + HISTORY_LINK);
 
         register(ImportRequest.of(html).month("2030-06"), "2030-06");
         assertThat(data.imports()).containsExactly("カードA|2030-05-01", "カードA|2030-06-01");
@@ -380,13 +386,6 @@ class ImportRegisterTest extends ImportTest {
         register(ImportRequest.of(html), "2030-05");
 
         assertThat(data.lastRow()).startsWith("EXPENSE|2030-04-01|2030-05-05|1000|");
-    }
-
-    /** 送った内容が登録され、登録した支払月の一覧に移ることを確かめる。 */
-    private void register(ImportRequest request, String paymentMonth) throws Exception {
-        mockMvc.perform(request.to("/imports").session(session))
-                .andExpect(status().isFound())
-                .andExpect(redirectedUrl("/entries?month=" + paymentMonth + "&basis=PAID"));
     }
 
     /** 登録されずに表示し直された、確認画面のHTMLを返す。 */

@@ -3,12 +3,10 @@ package com.zenigraph.csvimport;
 import com.zenigraph.common.Months;
 import com.zenigraph.common.PageUrl;
 import com.zenigraph.csvimport.CsvResult.UnreadableRow;
-import com.zenigraph.entry.Basis;
 import com.zenigraph.source.ImportSource;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import java.io.IOException;
-import java.time.YearMonth;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
@@ -23,6 +21,7 @@ import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -30,13 +29,13 @@ import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-/** CSVを選ぶ画面と、取り込む内容の確認画面、登録。確認中の内容をセッションに出し入れし、表示する画面と移動先を決める。 */
+/** 取り込みの履歴と取り消し、CSVを選ぶ画面、取り込む内容の確認画面と登録。確認中の内容をセッションに出し入れし、表示する画面と移動先を決める。 */
 @Controller
 @RequestMapping(ImportController.BASE_URL)
 @RequiredArgsConstructor
 public class ImportController {
 
-    /** 取り込みのURLに共通の部分 */
+    /** 取り込みのURLに共通の部分。履歴の画面と、登録の送り先も同じ */
     static final String BASE_URL = "/imports";
 
     /** CSVを選ぶ画面のURLの続き */
@@ -62,6 +61,20 @@ public class ImportController {
     @ModelAttribute
     UploadForm uploadForm() {
         return new UploadForm();
+    }
+
+    /** 取り込みの履歴を表示する。 */
+    @GetMapping
+    public String list(Model model) {
+        model.addAttribute("histories", importService.findHistories());
+        return "imports/list";
+    }
+
+    /** 取り込みを、含まれる明細と一緒に取り消し、履歴に移動する。取り込みが存在しないか、取り消し済みなら404にする。 */
+    @PostMapping(PageUrl.ID + "/cancel")
+    public String cancel(@PathVariable long id, RedirectAttributes redirectAttributes) {
+        importService.cancel(id);
+        return PageUrl.redirectWithMessage(BASE_URL, "import.message.canceled", redirectAttributes);
     }
 
     /** 取り込み元とCSVを選ぶ画面を表示する。 */
@@ -124,7 +137,7 @@ public class ImportController {
     }
 
     /**
-     * 確認した内容を登録し、登録した明細の一覧に移動する。誤りか、手入力の明細との重なりの変化があれば、登録せずに、選んだ内容を残して確認画面を表示し直す。
+     * 確認した内容を登録し、取り込みの履歴に移動する。誤りか、手入力の明細との重なりの変化があれば、登録せずに、選んだ内容を残して確認画面を表示し直す。
      *
      * <p>同じ内容が続けて届いても1回だけ登録するよう、確認番号を調べてから内容を破棄するまでを、1件ずつ処理する。{@code synchronized}
      * は、トランザクションの外側になるここに付ける。内側では、登録が確定する前に次の要求が進んでしまうため。
@@ -157,7 +170,7 @@ public class ImportController {
         }
         discardReview(session, review.token());
         return PageUrl.redirectWithMessage(
-                registeredUrl(form.getPaymentMonth()),
+                BASE_URL,
                 "import.message.registered",
                 registeredCount.getAsInt(),
                 redirectAttributes);
@@ -185,16 +198,6 @@ public class ImportController {
     private static String redirectToNewForm(RedirectAttributes redirectAttributes) {
         redirectAttributes.addFlashAttribute("reviewNotFound", true);
         return "redirect:" + BASE_URL + NEW_PATH;
-    }
-
-    /**
-     * 登録した後の移動先。
-     *
-     * <p>今だけの扱い。取り込みの履歴の画面ができたら、履歴（{@link
-     * #BASE_URL}）に変える。それまでは、登録した明細を確かめられるよう、明細の一覧を表示する。明細の支払日はすべて支払月の中にあるため、支払いベースでその月を開けば、必ず表示される。
-     */
-    private static String registeredUrl(YearMonth paymentMonth) {
-        return "/entries?month=" + paymentMonth + "&basis=" + Basis.PAID;
     }
 
     /**

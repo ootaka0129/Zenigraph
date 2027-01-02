@@ -21,14 +21,13 @@
     <nav>
         <a th:href="@{/}" th:aria-current="${menu == 'home'} ? 'page'" th:text="#{common.menu.home}">ホーム</a>
         <a th:href="@{/entries}" th:aria-current="${menu == 'entries'} ? 'page'" th:text="#{common.menu.entries}">明細</a>
-        <!--/* 取り込みの履歴の画面ができるまでは、CSVを選ぶ画面を開く */-->
-        <a th:href="@{/imports/new}" th:aria-current="${menu == 'imports'} ? 'page'" th:text="#{common.menu.imports}">CSV取り込み</a>
+        <a th:href="@{/imports}" th:aria-current="${menu == 'imports'} ? 'page'" th:text="#{common.menu.imports}">CSV取り込み</a>
         <a th:href="@{/sources}" th:aria-current="${menu == 'sources'} ? 'page'" th:text="#{common.menu.sources}">取り込み元</a>
     </nav>
 </div></header>
 <main th:replace="${content}"></main>
 
-<!--/* 下の4つは各画面から呼び出す部品で、この枠の一部としては表示しない */-->
+<!--/* 下の5つは各画面から呼び出す部品で、この枠の一部としては表示しない */-->
 <th:block th:if="${false}">
     <!--/* 完了のメッセージ。移動した後に1回だけ表示する */-->
     <p class="ok" role="status" th:fragment="message" th:if="${messageKey}" th:text="#{${messageKey}(${messageCount})}"></p>
@@ -54,6 +53,21 @@
         <button class="btn" th:text="#{${submitKey}}">保存する</button>
         <a th:href="@{${backUrl}}" th:text="#{common.backToList}">一覧に戻る</a>
     </div>
+
+    <!--/* 元に戻せない操作の前の確認。送る form の data-confirm に id を、data-summary に対象の説明を書くと、common.js が開く。
+           titleKey: 見出しのキー、textKey: 注意の文のキー（なければ null）、okKey: 実行するボタンのキー */-->
+    <dialog th:fragment="confirmDialog(id, titleKey, textKey, okKey)" th:id="${id}"
+        th:aria-labelledby="${id + '-title'}" th:aria-describedby="${textKey} ? ${id + '-text'}">
+        <form method="dialog" class="stack">
+            <h2 th:id="${id + '-title'}" th:text="#{${titleKey}}"></h2>
+            <div data-summary></div>
+            <p th:if="${textKey}" th:id="${id + '-text'}" th:text="#{${textKey}}"></p>
+            <div class="inline">
+                <button class="btn ng" value="ok" th:text="#{${okKey}}"></button>
+                <button class="btn sub" value="" autofocus th:text="#{common.cancel}">やめる</button>
+            </div>
+        </form>
+    </dialog>
 </th:block>
 </body>
 </html>

@@ -24,6 +24,8 @@
         <div class="warn" role="alert" th:if="${sameImportedCount > 0}">
             <b th:text="#{import.confirm.sameImported(${review.source.name}, ${sameImportedCount})}"></b>
             <span th:text="#{import.confirm.sameImportedText}"></span>
+            <!--/* 履歴は別のタブで開く。この画面を離れると、選んだ支払月、カテゴリ、チェックが消えるため */-->
+            <a target="_blank" th:href="@{/imports}" th:text="#{import.history.openInNewTab}">取り込みの履歴を別のタブで開く</a>
         </div>
         <div class="warn" role="alert" th:if="${splitAmountCount > 0}">
             <b th:text="#{import.confirm.splitAmount.title(${splitAmountCount})}"></b>
@@ -52,6 +54,8 @@
             </div>
             <p class="error" id="paymentMonth-error" th:hidden="${!#fields.hasErrors('paymentMonth')}"
                 th:text="${#fields.hasErrors('paymentMonth')} ? ${#fields.errors('paymentMonth')[0]}"></p>
+            <p class="hint" id="imported-month-link" th:hidden="${!importedMonths.contains(importForm.paymentMonth)}">
+                <a target="_blank" th:href="@{/imports}" th:text="#{import.history.openInNewTab}">取り込みの履歴を別のタブで開く</a></p>
             <div class="field">
                 <p th:unless="${review.hasCsvTotal()}">
                     <span class="tag" th:text="#{import.confirm.unchecked}"></span>
@@ -69,7 +73,7 @@
         </section>
 
         <section class="card">
-            <!--/* data-needs-script: JavaScriptが動くときだけ使えるもの。import-confirm.js が表示する */-->
+            <!--/* data-needs-script: JavaScriptが動くときだけ使えるもの。common.js が表示する */-->
             <div class="row">
                 <h2 th:text="#{import.confirm.rows}">明細</h2>
                 <label data-needs-script hidden><input type="checkbox" id="uncategorized-only">

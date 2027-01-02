@@ -2,6 +2,30 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.zenigraph.csvimport.ImportMapper">
 
+    <!-- 取り消した取り込みの件数と合計も表示するため、明細を deleted_at で絞らない -->
+    <select id="findAll" resultType="com.zenigraph.csvimport.ImportRecord">
+        SELECT
+            i.id,
+            s.name AS source_name,
+            i.payment_month,
+            count(e.id) AS entry_count,
+            sum(e.amount) AS total,
+            i.imported_at,
+            i.canceled_at
+        FROM
+            imports i
+            INNER JOIN import_sources s
+                ON s.id = i.import_source_id
+            INNER JOIN entries e
+                ON e.import_id = i.id
+        GROUP BY
+            i.id,
+            s.name
+        ORDER BY
+            i.imported_at DESC,
+            i.id DESC
+    </select>
+
     <select id="findActiveMonths" resultType="java.time.LocalDate">
         SELECT
             i.payment_month
@@ -25,5 +49,14 @@
         RETURNING
             id
     </select>
+
+    <update id="cancel">
+        UPDATE imports
+        SET
+            canceled_at = now()
+        WHERE
+            id = #{id}
+            AND canceled_at IS NULL
+    </update>
 
 </mapper>
