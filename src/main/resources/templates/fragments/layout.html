@@ -21,6 +21,8 @@
     <nav>
         <a th:href="@{/}" th:aria-current="${menu == 'home'} ? 'page'" th:text="#{common.menu.home}">ホーム</a>
         <a th:href="@{/entries}" th:aria-current="${menu == 'entries'} ? 'page'" th:text="#{common.menu.entries}">明細</a>
+        <!--/* 取り込みの履歴の画面ができるまでは、CSVを選ぶ画面を開く */-->
+        <a th:href="@{/imports/new}" th:aria-current="${menu == 'imports'} ? 'page'" th:text="#{common.menu.imports}">CSV取り込み</a>
         <a th:href="@{/sources}" th:aria-current="${menu == 'sources'} ? 'page'" th:text="#{common.menu.sources}">取り込み元</a>
     </nav>
 </div></header>

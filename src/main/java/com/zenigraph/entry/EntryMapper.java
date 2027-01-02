@@ -36,6 +36,24 @@ public interface EntryMapper {
      */
     List<Entry> findSame(EntryForm form, Long excludedId);
 
+    /**
+     * 期間の中の、手入力の支出を、登録した順に返す。
+     *
+     * @param from 期間の初日
+     * @param to 期間の末日。この日も含む
+     * @return なければ空の一覧
+     */
+    List<ManualExpense> findManualExpenses(LocalDate from, LocalDate to);
+
+    /**
+     * 期間の中の、同じ取り込み元から取り込んだ明細を返す。
+     *
+     * @param from 期間の初日
+     * @param to 期間の末日。この日も含む
+     * @return なければ空の一覧
+     */
+    List<EntryContent> findImportedContents(long sourceId, LocalDate from, LocalDate to);
+
     /** 手入力の明細を登録する。支払日は、利用日と同じ日にする。 */
     void insert(EntryForm form);
 

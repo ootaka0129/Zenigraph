@@ -21,6 +21,10 @@
     </label>
 </th:block>
 
+<!--/* 明細を「利用日　金額　店名（入力元）」の1行で表す。entry: 利用日、金額、店名を持つ明細、origin: 手入力か、取り込み元の名前。この部品だけは、form の外でも使える */-->
+<th:block th:fragment="summary(entry, origin)" th:text="${#temporals.format(entry.usedOn, 'yyyy/MM/dd')}
+    + '　' + #{common.yen(${entry.amount})} + '　' + ${entry.shopName ?: ''} + '（' + ${origin} + '）'"></th:block>
+
 <!--/* 備考の項目。required: 備考を必須にするか。重複の警告があるときだけ true にする */-->
 <div class="field" th:fragment="note(required)">
     <b><label for="note" th:text="#{entry.note.label}">備考</label><span class="req" th:if="${required}" th:text="#{common.required}">必須</span></b>

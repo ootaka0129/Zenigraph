@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org"
+    th:replace="~{fragments/layout :: page('import.confirm.title', 'imports', ~{::main}, ~{})}">
+<body>
+<main>
+    <h1 th:text="#{import.confirm.title}">取り込み内容の確認</h1>
+    <p class="note" th:text="#{import.confirm.notReady}"></p>
+    <div class="warn" role="alert" th:if="${sameImportedCount > 0}">
+        <b th:text="#{import.confirm.sameImported(${review.source.name}, ${sameImportedCount})}"></b>
+        <span th:text="#{import.confirm.sameImportedText}"></span>
+    </div>
+
+    <section class="card">
+        <div class="row">
+            <div><span class="hint" th:text="#{import.confirm.source}">取り込み元</span><br><b class="shop" th:text="${review.source.name}"></b></div>
+            <div><span class="hint" th:text="#{import.confirm.paymentMonth}">支払月</span><br><b
+                th:text="${paymentMonth == null} ? #{import.confirm.noPaymentMonth} : ${#temporals.format(paymentMonth, 'yyyy年M月')}"></b></div>
+            <div><span class="hint" th:text="#{import.confirm.details}">登録する明細</span><br><b
+                th:text="#{import.confirm.count(${review.rows.size()})} + '　' + #{common.yen(${review.detailTotal()})}"></b></div>
+            <!--/* 合計の行がなければ、除外した行の金額は読み取っていないため、件数だけを表示する */-->
+            <div><span class="hint" th:text="#{import.confirm.excluded}">除外した行</span><br><b
+                th:text="#{import.confirm.count(${review.excludedCount})} + (${review.hasCsvTotal()} ? '　' + #{common.yen(${review.excludedTotal})} : '')"></b></div>
+            <div><span class="hint" th:text="#{import.confirm.csvTotal}">CSVの合計</span><br><b
+                th:text="${review.hasCsvTotal()} ? #{common.yen(${review.csvTotal})} : #{import.confirm.noCsvTotal}"></b></div>
+        </div>
+        <div class="field">
+            <p th:unless="${review.hasCsvTotal()}">
+                <span class="tag" th:text="#{import.confirm.unchecked}"></span>
+                <span th:text="#{import.confirm.uncheckedText}"></span>
+            </p>
+            <th:block th:if="${review.hasCsvTotal()}">
+                <p th:if="${review.totalMatched}">
+                    <span class="tag done" th:text="#{import.confirm.matched}"></span>
+                    <span th:text="#{import.confirm.matchedText}"></span>
+                </p>
+                <p class="error" th:unless="${review.totalMatched}">
+                    <b th:text="#{import.confirm.mismatched}"></b>
+                    <span th:text="#{import.confirm.mismatchedText(#{common.yen(${review.checkedTotal()})}, #{common.yen(${review.csvTotal})})}"></span>
+                </p>
+            </th:block>
+        </div>
+    </section>
+
+    <section class="card">
+        <h2 th:text="#{import.confirm.rows}">明細</h2>
+        <div class="tablewrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th th:text="#{entry.usedOn.label}">利用日</th>
+                        <th th:text="#{entry.shopName.label}">店名</th>
+                        <th class="num" th:text="#{entry.amount.label}">金額</th>
+                        <th th:text="#{entry.categoryId.label}">カテゴリ</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="row : ${review.rows}" th:with="manualExpenses=${overlaps.get(row.row)}"
+                        th:classappend="${manualExpenses != null} ? 'overlap'">
+                        <td class="nw" th:text="${#temporals.format(row.usedOn, 'yyyy/MM/dd')}"></td>
+                        <td class="shop">
+                            <span th:if="${row.shopName != null}" th:text="${row.shopName}"></span>
+                            <span class="hint" th:if="${row.shopName == null}" th:text="#{import.confirm.noShopName}"></span>
+                            <div th:if="${manualExpenses != null}"><small>
+                                <span th:text="#{import.confirm.overlap}"></span>
+                                <th:block th:each="manual : ${manualExpenses}"><br><th:block
+                                    th:replace="~{fragments/entry-fields :: summary(${manual}, #{entry.source.manual})}"></th:block></th:block>
+                            </small></div>
+                        </td>
+                        <td class="num" th:text="#{common.yen(${row.amount})}"></td>
+                        <td class="nw" th:text="${row.category.name}"></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <form class="field" method="post" th:action="@{/imports/confirm/discard}">
+        <input type="hidden" name="token" th:value="${review.token}">
+        <button class="btn sub" th:text="#{import.confirm.discard}">やり直す</button>
+    </form>
+</main>
+</body>
+</html>

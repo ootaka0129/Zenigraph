@@ -97,6 +97,25 @@ public class TestData {
     public long imported(
             String usedOn, String paidOn, int amount, String shopName, long categoryId) {
         LocalDate paymentDate = LocalDate.parse(paidOn);
+        long importId = importOf(paymentDate.withDayOfMonth(1));
+        return imported(importId, usedOn, paymentDate, amount, shopName, categoryId);
+    }
+
+    /** 指定した取り込み元から取り込んだ支出。支払日の月の取り込みも、新しく用意する。同じ取り込み元と月では、1回だけ使える。 */
+    public long importedFrom(
+            long sourceId, String usedOn, String paidOn, int amount, String shopName) {
+        LocalDate paymentDate = LocalDate.parse(paidOn);
+        long importId = createImport(sourceId, paymentDate.withDayOfMonth(1));
+        return imported(importId, usedOn, paymentDate, amount, shopName, food());
+    }
+
+    private long imported(
+            long importId,
+            String usedOn,
+            LocalDate paymentDate,
+            int amount,
+            String shopName,
+            long categoryId) {
         return jdbc.sql(
                         """
                         INSERT INTO entries (entry_type, used_on, paid_on, amount, shop_name, category_id, import_id)
@@ -108,7 +127,7 @@ public class TestData {
                 .param("amount", amount)
                 .param("shopName", shopName)
                 .param("categoryId", categoryId)
-                .param("importId", importOf(paymentDate.withDayOfMonth(1)))
+                .param("importId", importId)
                 .query(Long.class)
                 .single();
     }
@@ -119,11 +138,10 @@ public class TestData {
                 .param(paymentMonth)
                 .query(Long.class)
                 .optional()
-                .orElseGet(() -> createImport(paymentMonth));
+                .orElseGet(() -> createImport(source("カードA"), paymentMonth));
     }
 
-    private long createImport(LocalDate paymentMonth) {
-        long sourceId = source("カードA");
+    private long createImport(long sourceId, LocalDate paymentMonth) {
         return jdbc.sql(
                         "INSERT INTO imports (import_source_id, payment_month) VALUES (?, ?) RETURNING id")
                 .params(sourceId, paymentMonth)
@@ -143,6 +161,41 @@ public class TestData {
                 .param(name)
                 .query(Long.class)
                 .single();
+    }
+
+    /** CSVを取り込める取り込み元。{@link #source} に、20日締め、翌月5日払いの設定を加えたもの。CSVは、見出しの後に「利用日,金額,店名」の順で書く。 */
+    public long importableSource(String name) {
+        long id = source(name);
+        jdbc.sql(
+                        """
+                        UPDATE import_sources
+                        SET closing_day = 20, payment_month_offset = 1, payment_day = 5
+                        WHERE id = ?
+                        """)
+                .param(id)
+                .update();
+        return id;
+    }
+
+    /** 取り込み元を、CSVに合計の行がある設定に変える。 */
+    public void addTotalRow(long sourceId) {
+        jdbc.sql("UPDATE import_sources SET has_total_row = true WHERE id = ?")
+                .param(sourceId)
+                .update();
+    }
+
+    /** 取り込み元に、除外条件を加える。 */
+    public void addKeyword(long sourceId, String keyword) {
+        jdbc.sql("INSERT INTO import_exclusions (import_source_id, keyword) VALUES (?, ?)")
+                .params(sourceId, keyword)
+                .update();
+    }
+
+    /** 店名とカテゴリの組み合わせを記録する。 */
+    public void shopCategory(String shopName, long categoryId) {
+        jdbc.sql("INSERT INTO shop_categories (shop_name, category_id) VALUES (?, ?)")
+                .params(shopName, categoryId)
+                .update();
     }
 
     /** 最後に登録した取り込み元の id。 */

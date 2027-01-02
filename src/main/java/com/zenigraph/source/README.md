@@ -9,7 +9,7 @@ CSVの発行元（カードやサービス）ごとの読み取り方を、取�
 - 取り込まない行の条件（除外条件。チャージなど）を決める
 - 手元のCSVの中身を画面で見ながら、設定が合っているかを確かめる
 
-CSVの取り込みそのものは、まだ作っていません。ここで登録した設定を、取り込みで使います。
+ここで登録した設定を、CSVの取り込み（[csvimport](../csvimport/README.md)）で使います。
 
 ## まず読むファイル
 
@@ -26,7 +26,7 @@ CSVの中身の表示だけは、サーバーではなくブラウザの中で�
 | [SourceMapper.java](SourceMapper.java) | 取り込み元と除外条件のテーブルを読み書きするSQLの呼び出し口（Mapper）。SQLの本体は `SourceMapper.xml` にある |
 | [ImportSource.java](ImportSource.java) | データベースから取り出した取り込み元1件分の値 |
 | [SourceForm.java](SourceForm.java) | 設定の画面から送られた値を入れる。必須や文字数など、1項目だけで分かる決まりと、画面の初期値もここに書く |
-| [PaymentSchedule.java](PaymentSchedule.java) | 締め日、支払月、支払日の組。利用日から、支払う月と日を計算する。今は設定を持つためだけに使い、計算はCSVの取り込みで使う |
+| [PaymentSchedule.java](PaymentSchedule.java) | 締め日、支払月、支払日の組。利用日から、支払う月と日を計算する。計算は、CSVの取り込みで使う |
 | [ExpenseSign.java](ExpenseSign.java) | CSVの支出が、プラスとマイナスのどちらで書かれているかの選択肢 |
 
 ### ファイルを分けている理由
@@ -79,6 +79,8 @@ CSVの中身の表示だけは、サーバーではなくブラウザの中で�
 ブラウザの中だけで行うのは、CSVに家計の内容が含まれるためです。ファイルを選ぶ欄には `name` がなく、「保存する」を押してもCSVは送られません。
 
 ### 同じ計算が2か所にあるもの
+
+CSVの行を、読み飛ばす、見出し、明細、合計に分ける決まりと、引用符や空行の扱いは、取り込みで使う [CsvReader.java](../csvimport/CsvReader.java) と `source-form.js` の両方にあります。
 
 支払日の計算は、保存する前に例を見せるため、`PaymentSchedule` と `source-form.js` の両方にあります。変えるときは両方を直し、同じ例で確かめてください。
 

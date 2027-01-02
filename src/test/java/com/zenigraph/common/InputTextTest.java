@@ -48,6 +48,11 @@ class InputTextTest {
     }
 
     @Test
+    void 途中も含めて_すべての空白を除く() {
+        assertThat(InputText.removeSpaces("\u00A0 1　000\t円\n")).isEqualTo("1000円");
+    }
+
+    @Test
     void 途中に長い空白があっても_時間がかからない() {
         String text = "店" + " ".repeat(200_000) + "名";
 

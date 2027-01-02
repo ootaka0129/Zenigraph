@@ -9,7 +9,7 @@
 - CSVから取り込んだ明細の、カテゴリと備考を直す
 - 店名を入力するときに、前に使った店名を候補として出す
 
-CSVの取り込みそのものは、まだ作っていません。
+CSVの取り込みは [csvimport](../csvimport/README.md) にあります。取り込む明細が登録済みの明細と重ならないかを調べるSQLは、ここの `EntryMapper` にまとめています。
 
 ## まず読むファイル
 
@@ -24,6 +24,8 @@ CSVの取り込みそのものは、まだ作っていません。
 | [EntryService.java](EntryService.java) | 明細の処理の中心（Service）。入力の誤りや同じ明細がないかを確認し、登録、変更、削除をする。対象の明細がなければ404（見つからない）にする |
 | [EntryMapper.java](EntryMapper.java) | 明細のテーブルを読み書きするSQLの呼び出し口（Mapper）。SQLの本体は `EntryMapper.xml` にある |
 | [Entry.java](Entry.java) | データベースから取り出した明細1件分の値。一覧の1行や、編集画面の初めの値になる |
+| [ManualExpense.java](ManualExpense.java) | 手入力の支出1件分の値。CSVの取り込みで、重なる可能性がある手入力を示すために使う |
+| [EntryContent.java](EntryContent.java) | 利用日、金額、店名の組。CSVの取り込みで、同じ明細が取り込み済みかを調べるために使う |
 | [EntryForm.java](EntryForm.java) | 手入力の画面から送られた値を入れる。必須や文字数など、1項目だけで分かる決まりもここに書く |
 | [ImportedEntryForm.java](ImportedEntryForm.java) | CSVの明細の編集画面から送られた値を入れる。カテゴリと備考だけを持つ |
 | [ListFilter.java](ListFilter.java) | 編集や削除が終わったときに、元と同じ絞り込みの一覧へ戻すための値。値が壊れていれば、支払日の月の一覧に戻す |
@@ -45,7 +47,7 @@ CSVの取り込みそのものは、まだ作っていません。
 | [list.html](../../../../resources/templates/entries/list.html) | 明細の一覧の画面。絞り込みの欄と、削除の確認のダイアログも含む |
 | [form.html](../../../../resources/templates/entries/form.html) | 手入力の画面。入力する項目が同じなので、新しい登録と、手入力の明細の編集の両方で使う |
 | [imported-form.html](../../../../resources/templates/entries/imported-form.html) | CSVの明細の編集画面。金額などは表示だけで、カテゴリと備考を直せる |
-| [entry-fields.html](../../../../resources/templates/fragments/entry-fields.html) | 上の3つの画面で使い回す部品。カテゴリと備考の欄、絞り込みを保つ隠し項目がある |
+| [entry-fields.html](../../../../resources/templates/fragments/entry-fields.html) | 上の3つの画面で使い回す部品。カテゴリと備考の欄、絞り込みを保つ隠し項目がある。明細を1行で表す部品は、CSVの取り込みの確認画面でも使う |
 | [entry-list.js](../../../../resources/static/js/entry-list.js) | 一覧の絞り込みを変えたときに、一覧を開き直す。「12」の「1」で開かないよう、年月をキーで打っている間は待つ |
 | [entry-form.js](../../../../resources/static/js/entry-form.js) | 手入力の画面で、支出と収入の切り替えに合わせて項目を出し入れし、店名の候補を表示する |
 

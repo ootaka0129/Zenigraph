@@ -18,6 +18,16 @@ public interface CategoryMapper {
      */
     Optional<Category> findById(long id);
 
+    /** CSVの明細に、店名とカテゴリの記録がないときに割り当てるカテゴリを返す。 */
+    Category findUncategorized();
+
+    /**
+     * 店名とカテゴリの記録をすべて返す。
+     *
+     * @return なければ空の一覧
+     */
+    List<ShopCategory> findShopCategories();
+
     /** 店名に対応するカテゴリを保存する。保存済みの店名は、最後に選ばれたカテゴリを使うため、上書きする。 */
     void saveShopCategory(String shopName, long categoryId);
 }

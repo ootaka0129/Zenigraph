@@ -37,10 +37,10 @@
 | ファイル | 役割 |
 |---|---|
 | [ClockConfig.java](ClockConfig.java) | 「今日」や「今月」を調べるときに使う時計を、日本時間に決める。PCの設定が違っても、日付がずれない |
-| [Months.java](Months.java) | アプリで扱う年月の範囲（2000年1月から2099年12月）と、`2030-04` のような文字を年月に変える処理 |
+| [Months.java](Months.java) | アプリで扱う年月の範囲（2000年1月から2099年12月）と、範囲の中かの確認、`2030-04` のような文字を年月に変える処理 |
 | [YearMonthConverter.java](YearMonthConverter.java) | URLの年月を受け取るときに、Springが自動で使う変換。変換と範囲の確認は `Months` に任せる |
 | [SupportedDate.java](SupportedDate.java) | 入力の項目に付ける目印（注釈）。付けた日付が `Months` の範囲の中かを、送信されたときに確認する |
-| [InputText.java](InputText.java) | 入力された文字の前後の空白を除き、カード番号のような長い数字が含まれていないかを調べる。店名、備考、取り込み元の名前などで使う |
+| [InputText.java](InputText.java) | 入力された文字の前後の空白を除き、カード番号のような長い数字が含まれていないかを調べる。店名、備考、取り込み元の名前、CSVの値などで使う |
 
 年月の範囲があるのは、年の打ち間違いで、見つからない月に明細が入るのを防ぐためです。URLの年月と、フォームの日付で範囲がずれないように、範囲は `Months` だけに書いています。
 
@@ -62,7 +62,7 @@
 | [layout.html](../../../../resources/templates/fragments/layout.html) | すべての画面の枠。メニュー、完了のメッセージ、項目の誤り、選択肢のボタンの並び、保存のボタンの部品がある |
 | [error.html](../../../../resources/templates/error.html) | すべてのエラーで共通の画面。見出しと説明は、状態コードに合わせて変わる |
 | [style.css](../../../../resources/static/css/style.css) | すべての画面の見た目（色、配置、幅の狭い画面での表示） |
-| [common.js](../../../../resources/static/js/common.js) | すべての画面の動き。送信のボタンを続けて押せなくし、削除の前に確認し、誤りのある項目へ移動する。JSONを取得する処理もある |
+| [common.js](../../../../resources/static/js/common.js) | すべての画面の動き。送信のボタンを続けて押せなくし、削除の前に確認し、誤りのある項目へ移動する。JSONを取得する処理と、CSVの大きさの上限もある |
 
 JavaScriptは、HTMLの中には書かず、画面ごとのファイルに分けています。`common.js` には、どの画面でも使う処理だけを置きます。
 
@@ -92,7 +92,7 @@ JavaScriptは、HTMLの中には書かず、画面ごとのファイルに分け
 | [TestData.java](../../../../../test/java/com/zenigraph/support/TestData.java) | 架空の明細と取り込み元の用意と、登録された内容の取り出し。画面とサーバーのテストで使う |
 | [FormRequest.java](../../../../../test/java/com/zenigraph/support/FormRequest.java) | フォームの送信を作る補助。機能ごとの `EntryRequest` と `SourceRequest` のもとになる |
 | [FixedClock.java](../../../../../test/java/com/zenigraph/support/FixedClock.java) | テストの間だけ、「今日」を決まった日に固定する時計 |
-| [RawHttp.java](../../../../../test/java/com/zenigraph/support/RawHttp.java) | 壊れたURLなど、普通の方法では送れない要求を送る補助 |
+| [RawHttp.java](../../../../../test/java/com/zenigraph/support/RawHttp.java) | 壊れたURLや、選んだファイルなどを、実際のサーバーに送る補助 |
 
 ## 処理の流れ
 

@@ -24,6 +24,21 @@
             c.id = #{id}
     </select>
 
+    <!-- 「未分類」は、テーブルの制約で1件だけになる -->
+    <select id="findUncategorized" resultType="com.zenigraph.category.Category">
+        <include refid="selectCategory"/>
+        WHERE
+            c.uncategorized
+    </select>
+
+    <select id="findShopCategories" resultType="com.zenigraph.category.ShopCategory">
+        SELECT
+            s.shop_name,
+            s.category_id
+        FROM
+            shop_categories s
+    </select>
+
     <insert id="saveShopCategory">
         INSERT INTO shop_categories (
             shop_name,

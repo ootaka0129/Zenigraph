@@ -1,5 +1,6 @@
 package com.zenigraph.common;
 
+import static com.zenigraph.support.RawHttp.header;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.zenigraph.support.RawHttp;
@@ -170,15 +171,6 @@ class ErrorPageServerTest {
         assertThat(header(response, "Cache-Control")).isEqualTo("no-store");
         assertThat(header(response, "X-Frame-Options")).isEqualTo("DENY");
         assertThat(header(response, "X-Content-Type-Options")).isEqualTo("nosniff");
-    }
-
-    private static String header(String response, String name) {
-        return response.lines()
-                .takeWhile(line -> !line.isEmpty())
-                .filter(line -> line.startsWith(name + ": "))
-                .map(line -> line.substring(name.length() + 2))
-                .findFirst()
-                .orElse(null);
     }
 
     private static String problem(String title, int status, String detail) {

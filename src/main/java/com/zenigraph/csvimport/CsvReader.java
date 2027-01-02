@@ -1,0 +1,432 @@
+package com.zenigraph.csvimport;
+
+import com.zenigraph.common.InputText;
+import com.zenigraph.common.Months;
+import com.zenigraph.csvimport.CsvResult.Detail;
+import com.zenigraph.csvimport.CsvResult.Failure;
+import com.zenigraph.csvimport.CsvResult.FailureReason;
+import com.zenigraph.csvimport.CsvResult.Item;
+import com.zenigraph.csvimport.CsvResult.ItemError;
+import com.zenigraph.csvimport.CsvResult.ItemErrorReason;
+import com.zenigraph.csvimport.CsvResult.UnreadableRow;
+import com.zenigraph.entry.EntryForm;
+import com.zenigraph.source.ExpenseSign;
+import com.zenigraph.source.ImportSource;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.ByteBuffer;
+import java.nio.charset.CharacterCodingException;
+import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
+import java.time.DateTimeException;
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import org.apache.commons.csv.CSVFormat;
+import org.apache.commons.csv.CSVParser;
+import org.apache.commons.csv.CSVRecord;
+
+/**
+ * CSVを、取り込み元の設定に合わせて読み取る。
+ *
+ * <p>多くの例をデータベースなしで確かめられるよう、データベースもセッションも使わない。1つのCSVごとに作り、行を順に読み取りながら、結果をためる。
+ */
+final class CsvReader {
+
+    /** 取り込み元の設定で、Shift_JISを表す文字列 */
+    private static final String SHIFT_JIS = "Shift_JIS";
+
+    /** Shift_JISのCSVに使う文字コード。標準のShift_JISにない「㈱」「髙」なども読める */
+    private static final Charset WINDOWS_31J = Charset.forName("windows-31j");
+
+    /** UTF-8のファイルの先頭に付くことがある、文字コードを示す目印（BOM） */
+    private static final String BYTE_ORDER_MARK = "\uFEFF";
+
+    /** 読み取れる日付の形式。どれも、年、月、日の順のグループを持つ */
+    private static final List<Pattern> DATE_FORMATS =
+            List.of(
+                    Pattern.compile("([0-9]{4})/([0-9]{1,2})/([0-9]{1,2})"),
+                    Pattern.compile("([0-9]{4})-([0-9]{1,2})-([0-9]{1,2})"),
+                    Pattern.compile("([0-9]{4})([0-9]{2})([0-9]{2})"),
+                    Pattern.compile("([0-9]{4})年([0-9]{1,2})月([0-9]{1,2})日"));
+
+    /** 金額から除いてよい記号。Shift_JISの「¥」は、読み取ると「\」になるため、両方を除く */
+    private static final Pattern AMOUNT_SYMBOLS = Pattern.compile("[,¥\\\\円]");
+
+    private static final Pattern SIGNED_NUMBER = Pattern.compile("[-+]?([0-9]+)");
+
+    /** 読み取る金額の桁数の上限。{@code long} に必ず入る桁数とする */
+    private static final int AMOUNT_MAX_DIGITS = 18;
+
+    /** 全角の英数字と記号の、最初と最後の文字 */
+    private static final char FIRST_FULL_WIDTH = '！';
+
+    private static final char LAST_FULL_WIDTH = '～';
+
+    /** 全角の英数字と記号の番号から、半角の番号を引いた差 */
+    private static final int FULL_WIDTH_OFFSET = FIRST_FULL_WIDTH - '!';
+
+    private final ImportSource source;
+    private final List<String> keywords;
+
+    private final List<Detail> details = new ArrayList<>();
+    private final List<UnreadableRow> unreadableRows = new ArrayList<>();
+    private int excludedCount;
+    private long excludedTotal;
+    private long csvTotal;
+
+    private CsvReader(ImportSource source, List<String> keywords) {
+        this.source = source;
+        this.keywords = keywords;
+    }
+
+    /**
+     * CSVを読み取る。読み取れないときも例外にせず、理由を結果に入れて返す。
+     *
+     * @param csv ファイルの中身
+     * @param keywords 除外条件。店名にどれかを含む行を、明細から除く
+     */
+    static CsvResult read(byte[] csv, ImportSource source, List<String> keywords) {
+        String text = decode(csv, source.charset());
+        if (text == null) {
+            return CsvResult.failed(new Failure(FailureReason.UNDECODABLE, null));
+        }
+        List<List<String>> rows = new ArrayList<>();
+        boolean isComplete = splitIntoRows(text, rows);
+        if (!isComplete) {
+            return CsvResult.failed(new Failure(FailureReason.BROKEN_QUOTE, rows.size() + 1));
+        }
+        removeTrailingBlankRows(rows);
+        if (hasTooFewRows(rows, source)) {
+            return CsvResult.failed(new Failure(FailureReason.TOO_FEW_ROWS, null));
+        }
+        return new CsvReader(source, keywords).readRows(rows);
+    }
+
+    // --- 文字、行、列に分ける ---
+
+    /**
+     * バイト列を文字に変換し、先頭のBOMを除く。
+     *
+     * @return 読めない文字があれば null。番号が0の文字も、別の文字コードのファイルに現れ、データベースにも保存できないため、読めないとみなす
+     */
+    private static String decode(byte[] csv, String charsetName) {
+        Charset charset = charsetName.equals(SHIFT_JIS) ? WINDOWS_31J : StandardCharsets.UTF_8;
+        String text;
+        try {
+            // new String(…) は、読めない文字を別の文字に置き換えてしまうため使わない
+            text = charset.newDecoder().decode(ByteBuffer.wrap(csv)).toString();
+        } catch (CharacterCodingException e) {
+            return null;
+        }
+        if (text.indexOf('\0') >= 0) {
+            return null;
+        }
+        return text.startsWith(BYTE_ORDER_MARK) ? text.substring(1) : text;
+    }
+
+    /**
+     * 文字列を行と列に分け、{@code rows} に加える。
+     *
+     * @return すべて分けられたら true。引用符の対応が正しくなければ、その行の前までを加えて false
+     */
+    private static boolean splitIntoRows(String text, List<List<String>> rows) {
+        // CSVFormat.DEFAULT は空行を数えず、行番号がずれるため使わない
+        try (CSVParser parser = CSVParser.parse(text, CSVFormat.RFC4180)) {
+            for (CSVRecord row : parser) {
+                rows.add(row.toList());
+            }
+            return true;
+        } catch (IOException | UncheckedIOException e) {
+            // メモリの中の文字列を読むため、引用符の誤りのほかでは起こらない
+            return false;
+        }
+    }
+
+    /** 末尾の空行を除く。末尾の読み飛ばす行と合計の行を、見えない空行の分だけずらさないため。 */
+    private static void removeTrailingBlankRows(List<List<String>> rows) {
+        while (!rows.isEmpty() && isBlank(rows.getLast())) {
+            rows.removeLast();
+        }
+    }
+
+    /** すべての列が空の行かを調べる。「,,,」だけの行も、空行とみなす。 */
+    private static boolean isBlank(List<String> row) {
+        return row.stream().allMatch(cell -> InputText.trimToNull(cell) == null);
+    }
+
+    // --- 行の扱いを決める ---
+
+    /** 読み飛ばす行、見出し、合計の行数の合計が、CSVの行数より多いかを調べる。 */
+    private static boolean hasTooFewRows(List<List<String>> rows, ImportSource source) {
+        // 行数の設定は整数の上限まで保存できるため、あふれないように long で足す
+        long neededRows = (long) source.skipHeadRows() + source.skipTailRows();
+        if (source.hasHeaderRow()) {
+            neededRows++;
+        }
+        if (source.hasTotalRow()) {
+            neededRows++;
+        }
+        return neededRows > rows.size();
+    }
+
+    /** すべての行を読み取り、結果を作る。誤りを1回で知らせるため、読み取れない行があっても止めない。 */
+    private CsvResult readRows(List<List<String>> rows) {
+        for (int index = 0; index < rows.size(); index++) {
+            List<String> row = rows.get(index);
+            int rowNumber = index + 1;
+            switch (kindOf(row, rowNumber, rows.size())) {
+                case SKIPPED -> {}
+                case TOTAL -> readTotal(row, rowNumber);
+                case DETAIL -> readDetail(row, rowNumber);
+            }
+        }
+        if (!unreadableRows.isEmpty()) {
+            return CsvResult.unreadable(unreadableRows);
+        }
+        if (details.isEmpty()) {
+            return CsvResult.failed(new Failure(FailureReason.NO_DETAILS, null));
+        }
+        return new CsvResult(
+                details,
+                excludedCount,
+                source.hasTotalRow() ? excludedTotal : null,
+                source.hasTotalRow() ? csvTotal : null,
+                List.of(),
+                null);
+    }
+
+    /** 行の扱い。 */
+    private enum RowKind {
+        /** 見出しと空行も含む */
+        SKIPPED,
+        TOTAL,
+        /** 除外条件に一致する行も含む */
+        DETAIL
+    }
+
+    /**
+     * 行の扱いを、上から順に当てはめて決める。
+     *
+     * <p>設定画面でCSVの中身を見せる {@code source-form.js} にも、同じ決まりがある。変えるときは、両方を合わせて変える。
+     *
+     * @param rowNumber 1から数えた行の番号
+     * @param rowCount 末尾の空行を除いた行数
+     */
+    private RowKind kindOf(List<String> row, int rowNumber, int rowCount) {
+        int lastRow = rowCount - source.skipTailRows();
+        if (rowNumber <= source.skipHeadRows() || rowNumber > lastRow) {
+            return RowKind.SKIPPED;
+        }
+        if (source.hasHeaderRow() && rowNumber == source.skipHeadRows() + 1) {
+            return RowKind.SKIPPED;
+        }
+        if (source.hasTotalRow() && rowNumber == lastRow) {
+            return RowKind.TOTAL;
+        }
+        return isBlank(row) ? RowKind.SKIPPED : RowKind.DETAIL;
+    }
+
+    // --- 1行を読み取る ---
+
+    /** 合計の行から、CSVの合計を読み取る。合計は、明細の金額と同じ列にある決まりとする。 */
+    private void readTotal(List<String> row, int rowNumber) {
+        List<ItemError> errors = new ArrayList<>();
+        Long amount = readAmount(row, errors);
+        if (addIfUnreadable(rowNumber, errors)) {
+            return;
+        }
+        csvTotal = amount;
+    }
+
+    /** 明細の行を読み取る。店名が除外条件に一致すれば、除外した行として数える。 */
+    private void readDetail(List<String> row, int rowNumber) {
+        List<ItemError> shopNameErrors = new ArrayList<>();
+        String shopName = readShopName(row, shopNameErrors);
+        if (isExcluded(shopName)) {
+            readExcluded(row, rowNumber);
+            return;
+        }
+        List<ItemError> errors = new ArrayList<>();
+        LocalDate usedOn = readDate(row, errors);
+        errors.addAll(shopNameErrors);
+        Integer amount = readDetailAmount(row, errors);
+        if (addIfUnreadable(rowNumber, errors)) {
+            return;
+        }
+        details.add(new Detail(usedOn, amount, shopName));
+    }
+
+    /** 除外する行を数える。金額は、合計の行がある場合だけ読み取る。検算に使わない金額が読めないだけで、取り込み全体が止まるのを避けるため。 */
+    private void readExcluded(List<String> row, int rowNumber) {
+        excludedCount++;
+        if (!source.hasTotalRow()) {
+            return;
+        }
+        List<ItemError> errors = new ArrayList<>();
+        Long amount = readAmount(row, errors);
+        if (addIfUnreadable(rowNumber, errors)) {
+            return;
+        }
+        excludedTotal += amount;
+    }
+
+    /** 店名に、除外条件のどれかが含まれるかを調べる。大文字と小文字、全角と半角は区別する。 */
+    private boolean isExcluded(String shopName) {
+        return shopName != null && keywords.stream().anyMatch(shopName::contains);
+    }
+
+    /**
+     * 誤りがあれば、読み取れない行として加える。
+     *
+     * @return 誤りがあれば true
+     */
+    private boolean addIfUnreadable(int rowNumber, List<ItemError> errors) {
+        if (errors.isEmpty()) {
+            return false;
+        }
+        unreadableRows.add(new UnreadableRow(rowNumber, errors));
+        return true;
+    }
+
+    // --- 1つの項目を読み取る。読み取れなければ、理由を errors に加えて null を返す ---
+
+    /**
+     * 店名を読み取る。除外する行は店名の長さを問わないため、長すぎる場合も、理由を加えたうえで店名を返す。
+     *
+     * @return 列がないか、空なら null
+     */
+    private String readShopName(List<String> row, List<ItemError> errors) {
+        String cell = cellOf(row, source.shopColumn(), Item.SHOP_NAME, errors);
+        String shopName = InputText.trimToNull(cell);
+        if (shopName != null && shopName.length() > EntryForm.SHOP_NAME_MAX_LENGTH) {
+            errors.add(new ItemError(Item.SHOP_NAME, ItemErrorReason.SHOP_NAME_TOO_LONG));
+        }
+        return shopName;
+    }
+
+    /** 利用日を読み取る。4つの形式を、自動で見分ける。 */
+    private LocalDate readDate(List<String> row, List<ItemError> errors) {
+        String cell = cellOf(row, source.dateColumn(), Item.USED_ON, errors);
+        if (cell == null) {
+            return null;
+        }
+        Matcher date = matchDate(InputText.trimToNull(toHalfWidth(cell)));
+        if (date == null) {
+            errors.add(new ItemError(Item.USED_ON, ItemErrorReason.DATE_UNREADABLE));
+            return null;
+        }
+        LocalDate usedOn;
+        try {
+            usedOn =
+                    LocalDate.of(
+                            Integer.parseInt(date.group(1)),
+                            Integer.parseInt(date.group(2)),
+                            Integer.parseInt(date.group(3)));
+        } catch (DateTimeException e) {
+            errors.add(new ItemError(Item.USED_ON, ItemErrorReason.DATE_NOT_EXISTING));
+            return null;
+        }
+        if (!Months.contains(YearMonth.from(usedOn))) {
+            errors.add(new ItemError(Item.USED_ON, ItemErrorReason.DATE_OUT_OF_RANGE));
+            return null;
+        }
+        return usedOn;
+    }
+
+    /**
+     * 日付を、読み取れる形式に順に当てはめる。
+     *
+     * @param text null なら、どの形式にも当てはまらないとする
+     * @return 年、月、日のグループを持つ結果。どの形式にも当てはまらなければ null
+     */
+    private static Matcher matchDate(String text) {
+        if (text == null) {
+            return null;
+        }
+        return DATE_FORMATS.stream()
+                .map(format -> format.matcher(text))
+                .filter(Matcher::matches)
+                .findFirst()
+                .orElse(null);
+    }
+
+    /** 明細の金額を読み取る。テーブルに保存するため、{@code int} の範囲に限る。 */
+    private Integer readDetailAmount(List<String> row, List<ItemError> errors) {
+        Long amount = readAmount(row, errors);
+        if (amount == null) {
+            return null;
+        }
+        if (amount < Integer.MIN_VALUE || amount > Integer.MAX_VALUE) {
+            errors.add(new ItemError(Item.AMOUNT, ItemErrorReason.AMOUNT_TOO_LARGE));
+            return null;
+        }
+        return amount.intValue();
+    }
+
+    /** 金額を読み取り、支出がプラスになるように符号をそろえる。 */
+    private Long readAmount(List<String> row, List<ItemError> errors) {
+        String cell = cellOf(row, source.amountColumn(), Item.AMOUNT, errors);
+        if (cell == null) {
+            return null;
+        }
+        String text = withoutAmountSymbols(cell);
+        if (text.isEmpty()) {
+            errors.add(new ItemError(Item.AMOUNT, ItemErrorReason.AMOUNT_MISSING));
+            return null;
+        }
+        Matcher number = SIGNED_NUMBER.matcher(text);
+        if (!number.matches()) {
+            errors.add(new ItemError(Item.AMOUNT, ItemErrorReason.AMOUNT_UNREADABLE));
+            return null;
+        }
+        if (number.group(1).length() > AMOUNT_MAX_DIGITS) {
+            errors.add(new ItemError(Item.AMOUNT, ItemErrorReason.AMOUNT_TOO_LARGE));
+            return null;
+        }
+        long amount = Long.parseLong(text);
+        return source.expenseSign() == ExpenseSign.MINUS ? -amount : amount;
+    }
+
+    /** 金額を半角にそろえ、空白と、桁区切りや円の記号を除く。マイナスの記号（U+2212）は、ハイフンに置き換える。 */
+    private static String withoutAmountSymbols(String cell) {
+        String text = InputText.removeSpaces(toHalfWidth(cell)).replace('\u2212', '-');
+        return AMOUNT_SYMBOLS.matcher(text).replaceAll("");
+    }
+
+    /**
+     * 行から、設定した番号の列の値を取り出す。
+     *
+     * @param columnNumber 1から数えた列の番号
+     * @return 列がなければ null。空の列は空文字
+     */
+    private static String cellOf(
+            List<String> row, int columnNumber, Item item, List<ItemError> errors) {
+        if (columnNumber > row.size()) {
+            errors.add(new ItemError(item, ItemErrorReason.COLUMN_MISSING));
+            return null;
+        }
+        return row.get(columnNumber - 1);
+    }
+
+    /** 全角の英数字と記号を、半角にそろえる。 */
+    private static String toHalfWidth(String text) {
+        return text.chars()
+                .mapToObj(character -> String.valueOf(toHalfWidth((char) character)))
+                .collect(Collectors.joining());
+    }
+
+    /** 全角の英数字と記号なら、対応する半角の文字を返す。それ以外は、そのまま返す。 */
+    private static char toHalfWidth(char character) {
+        // 「￥」だけは、ほかの全角の記号と離れた番号にある
+        if (character == '￥') {
+            return '¥';
+        }
+        boolean isFullWidth = character >= FIRST_FULL_WIDTH && character <= LAST_FULL_WIDTH;
+        return isFullWidth ? (char) (character - FULL_WIDTH_OFFSET) : character;
+    }
+}
