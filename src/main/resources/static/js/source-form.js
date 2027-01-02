@@ -37,11 +37,6 @@ function wholeNumber(name) {
     return /^\d+$/.test(text) ? Number(text) : null;
 }
 
-/** 文言の {0}、{1} などを、渡した値に順に置き換える。 */
-function fillText(text, ...values) {
-    return text.replace(/\{(\d)\}/g, (_, index) => values[index]);
-}
-
 // --- CSVの読み取り ---
 
 /** 選ばれたファイルを読み込み、中身を表示する。選択が外れたら、表示も消す。 */

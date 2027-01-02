@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zenigraph.csvimport.ImportMapper">
+
+    <select id="findActiveMonths" resultType="java.time.LocalDate">
+        SELECT
+            i.payment_month
+        FROM
+            imports i
+        WHERE
+            i.import_source_id = #{sourceId}
+            AND i.canceled_at IS NULL
+        ORDER BY
+            i.payment_month
+    </select>
+
+    <!-- insert ではなく select で書く理由と、affectData と flushCache の意味は、SourceMapper.xml の insert と同じ -->
+    <select id="insert" resultType="long" affectData="true" flushCache="true">
+        INSERT INTO imports (
+            import_source_id,
+            payment_month
+        )
+        VALUES
+            (#{sourceId}, #{paymentMonth})
+        RETURNING
+            id
+    </select>
+
+</mapper>

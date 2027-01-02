@@ -14,6 +14,11 @@ async function fetchJson(url) {
     return response.json();
 }
 
+/** 文言の {0}、{1} などを、渡した値に順に置き換える。 */
+function fillText(text, ...values) {
+    return text.replace(/\{(\d)\}/g, (_, index) => values[index]);
+}
+
 // --- フォームの送信 ---
 
 /** フォームのボタンを押せなくし、続けて押して二重に登録されるのを防ぐ。 */

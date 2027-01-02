@@ -17,7 +17,7 @@ import java.util.stream.Collectors;
  *
  * @param token 確認番号。画面に表示した内容と、セッションの内容が同じかを確かめるために使う
  * @param source 読み取りに使った取り込み元の設定。確認中に設定が変わっても、この値を使う
- * @param rows 明細。1件以上ある
+ * @param rows 明細。1件以上あり、番号の順に並ぶ
  * @param excludedCount 除外した行の件数
  * @param excludedTotal 除外した行の金額の合計。CSVに合計の行がなければ null
  * @param csvTotal CSVに書かれた合計。合計の行がなければ null
@@ -36,8 +36,15 @@ public record ImportReview(
      * @param row 明細だけを1から数えた番号。CSVの行番号とは違う
      * @param shopName 店名。なければ null
      * @param category 割り当てたカテゴリ
+     * @param isAmountMaybeSplit 金額が「,」で2つの列に分かれ、一部だけを読み取ったおそれがあるか
      */
-    public record Row(int row, LocalDate usedOn, int amount, String shopName, Category category) {}
+    public record Row(
+            int row,
+            LocalDate usedOn,
+            int amount,
+            String shopName,
+            Category category,
+            boolean isAmountMaybeSplit) {}
 
     /** 明細の金額の合計。 */
     public long detailTotal() {
@@ -57,6 +64,16 @@ public record ImportReview(
     /** 読み取った金額の合計が、CSVの合計と同じかを調べる。合計の行があるときだけ使う。 */
     public boolean isTotalMatched() {
         return checkedTotal() == csvTotal;
+    }
+
+    /** CSVに合計の行があり、読み取った金額の合計と違うかを調べる。違えば、登録できない。 */
+    public boolean isTotalMismatched() {
+        return hasCsvTotal() && !isTotalMatched();
+    }
+
+    /** 金額が「,」で分かれているおそれのある明細を数える。 */
+    public long splitAmountCount() {
+        return rows.stream().filter(Row::isAmountMaybeSplit).count();
     }
 
     /** 最も古い利用日。 */

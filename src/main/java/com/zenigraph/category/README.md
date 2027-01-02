@@ -50,7 +50,7 @@
 
 ### 店名とカテゴリを記録する
 
-1. 明細の編集で支出のカテゴリが変わると、`EntryService` が `recordShopCategory` を呼ぶ
+1. 明細の編集で支出のカテゴリが変わると `EntryService` が、CSVの取り込みの確認画面でカテゴリを変えて登録すると `ImportService` が、`recordShopCategory` を呼ぶ
 2. `CategoryMapper` が保存する。同じ店名の記録があれば、新しいカテゴリに置き換える
 
 置き換えるのは、最後に選んだカテゴリを、次の取り込みで使う決まりのためです。

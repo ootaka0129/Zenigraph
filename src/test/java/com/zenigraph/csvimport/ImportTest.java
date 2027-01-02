@@ -7,12 +7,21 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.zenigraph.support.WebTest;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.RequestBuilder;
 
 /** CSVを送るテストの共通部分。1つのテストの間は、同じセッションを使う。 */
 abstract class ImportTest extends WebTest {
+
+    private static final Pattern TAG_AND_SPACES = Pattern.compile("(?:<[^>]*>|\\s)+");
+    private static final Pattern DETAIL_ROW =
+            Pattern.compile("<tbody[^>]*>(.*)</tbody>", Pattern.DOTALL);
+    private static final Pattern MONTH_INPUT =
+            Pattern.compile("name=\"paymentMonth\" value=\"([^\"]*)\"");
 
     protected MockHttpSession session = new MockHttpSession();
 
@@ -52,5 +61,33 @@ abstract class ImportTest extends WebTest {
     /** 同じセッションで画面を開き、HTMLを返す。 */
     protected String open(String url) throws Exception {
         return html(get(url).session(session));
+    }
+
+    /** 明細の表の行を、タグを除いた文字で返す。 */
+    protected static List<String> rows(String html) {
+        String tableBody =
+                DETAIL_ROW.matcher(html).results().map(body -> body.group(1)).findFirst().get();
+        return Pattern.compile("</tr>")
+                .splitAsStream(tableBody)
+                .map(ImportTest::textOf)
+                .filter(text -> !text.isEmpty())
+                .toList();
+    }
+
+    /** 明細の表より前の部分を、タグを除いた文字で返す。 */
+    protected static String summary(String html) {
+        return textOf(html.substring(html.indexOf("<main"), html.indexOf("<table")));
+    }
+
+    /** タグと改行を、1つの空白に置き換える。 */
+    protected static String textOf(String html) {
+        return TAG_AND_SPACES.matcher(html).replaceAll(" ").strip();
+    }
+
+    /** 支払月の欄に入っている値を返す。空欄なら空文字を返す。 */
+    protected static String shownMonth(String html) {
+        Matcher input = MONTH_INPUT.matcher(html);
+        assertThat(input.find()).isTrue();
+        return input.group(1);
     }
 }

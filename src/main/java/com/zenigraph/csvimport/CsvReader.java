@@ -81,6 +81,12 @@ final class CsvReader {
                             + ")"
                             + (DIGITS + SPACES + "円?"));
 
+    /** 「,」で分かれた金額の前半かもしれない値。1〜3桁の数字で終わり、「,」を含まない */
+    private static final Pattern SPLIT_AMOUNT_HEAD = Pattern.compile("[^0-9,]*[0-9]{1,3}");
+
+    /** 「,」で分かれた金額の後半かもしれない値 */
+    private static final Pattern SPLIT_AMOUNT_TAIL = Pattern.compile("[0-9]{3}円?");
+
     /** 数字も符号もなく、金額の記号だけの値 */
     private static final Pattern AMOUNT_SYMBOLS_ONLY =
             Pattern.compile("[¥\\\\円" + InputText.SPACES + "]*+");
@@ -300,7 +306,7 @@ final class CsvReader {
         if (addIfUnreadable(rowNumber, errors)) {
             return;
         }
-        details.add(new Detail(usedOn, amount, shopName));
+        details.add(new Detail(usedOn, amount, shopName, isAmountMaybeSplit(row)));
     }
 
     /** 除外する行を数える。金額は、合計の行がある場合だけ読み取る。検算に使わない金額が読めないだけで、取り込み全体が止まるのを避けるため。 */
@@ -432,8 +438,7 @@ final class CsvReader {
         if (cell == null) {
             return null;
         }
-        // マイナスの記号（U+2212）は、全角の英数字と記号に含まれないため、別に置き換える
-        String text = InputText.trimToNull(toHalfWidth(cell).replace('\u2212', '-'));
+        String text = normalizeAmount(cell);
         if (text == null || AMOUNT_SYMBOLS_ONLY.matcher(text).matches()) {
             errors.add(new ItemError(Item.AMOUNT, ItemErrorReason.AMOUNT_MISSING));
             return null;
@@ -452,6 +457,36 @@ final class CsvReader {
         boolean isNegative = text.contains("-");
         boolean isExpenseNegative = source.expenseSign() == ExpenseSign.MINUS;
         return isNegative == isExpenseNegative ? amount : -amount;
+    }
+
+    /**
+     * 金額の全角を半角にそろえ、前後の空白を除く。
+     *
+     * @return 空になれば null
+     */
+    private static String normalizeAmount(String cell) {
+        // マイナスの記号（U+2212）は、全角の英数字と記号に含まれないため、別に置き換える
+        return InputText.trimToNull(toHalfWidth(cell).replace('\u2212', '-'));
+    }
+
+    /**
+     * 金額が「,」で2つの列に分かれているおそれがあるかを、金額の列と次の列から調べる。「,」が引用符で囲まれていないCSVで、「1,000」を1円と読み取ったことに、利用者が気づけるようにするため。
+     *
+     * <p>「500,123」が500,123円なのか、500円と備考の「123」なのかは判断できないため、つなげずに知らせるだけとする。
+     *
+     * @param row 金額の列がある行
+     */
+    private boolean isAmountMaybeSplit(List<String> row) {
+        // 列の番号は1から、行の中の位置は0から数えるため、金額の列の番号が、次の列の位置になる
+        int nextIndex = source.amountColumn();
+        if (nextIndex >= row.size()) {
+            return false;
+        }
+        String amount = normalizeAmount(row.get(nextIndex - 1));
+        String next = normalizeAmount(row.get(nextIndex));
+        return next != null
+                && SPLIT_AMOUNT_HEAD.matcher(amount).matches()
+                && SPLIT_AMOUNT_TAIL.matcher(next).matches();
     }
 
     /**

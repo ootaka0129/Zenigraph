@@ -21,4 +21,16 @@ public final class PageUrl {
         redirectAttributes.addFlashAttribute("messageKey", messageKey);
         return "redirect:" + url;
     }
+
+    /**
+     * 件数を入れたメッセージを付けて移動させる。ほかは {@link #redirectWithMessage(String, String, RedirectAttributes)}
+     * と同じ。
+     *
+     * @param count メッセージの {@code {0}} に入れる件数
+     */
+    public static String redirectWithMessage(
+            String url, String messageKey, int count, RedirectAttributes redirectAttributes) {
+        redirectAttributes.addFlashAttribute("messageCount", count);
+        return redirectWithMessage(url, messageKey, redirectAttributes);
+    }
 }

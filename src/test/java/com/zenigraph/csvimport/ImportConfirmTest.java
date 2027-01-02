@@ -7,7 +7,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.util.List;
-import java.util.regex.Pattern;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -18,10 +17,6 @@ class ImportConfirmTest extends ImportTest {
 
     private static final String NOT_FOUND = "確認の内容が見つかりません。取り込みの履歴で登録済みでないか確認し、必要ならCSVを選び直してください。";
 
-    private static final Pattern TAG_AND_SPACES = Pattern.compile("(?:<[^>]*>|\\s)+");
-    private static final Pattern DETAIL_ROW =
-            Pattern.compile("<tbody>(.*)</tbody>", Pattern.DOTALL);
-
     private long sourceId;
 
     @BeforeEach
@@ -30,16 +25,17 @@ class ImportConfirmTest extends ImportTest {
     }
 
     @Test
-    void 読み取った内容と_割り当てたカテゴリを表示し_まだ登録できないことを知らせる() throws Exception {
+    void 読み取った内容と_割り当てたカテゴリ_登録する支払月と件数を表示し_まだ登録しない() throws Exception {
         data.shopCategory("見本書店", data.categoryId("EXPENSE", "娯楽"));
 
         String html = confirmHtml(sourceId, "2030/4/2,\"1,800\",見本書店", "2030年4月5日,-500,キャッシュバック");
 
         assertThat(rows(html))
-                .containsExactly("2030/04/02 見本書店 1,800円 娯楽", "2030/04/05 キャッシュバック -500円 未分類");
-        assertThat(summary(html))
-                .contains("取り込み元 カードA", "支払月 2030年5月", "登録する明細 2件　1,300円", "除外した行 0件");
-        assertThat(html).contains("この画面からは、まだ登録できません。").doesNotContain("重なる可能性", "明細が1件あります");
+                .containsExactly("✓ 2030/04/02 見本書店 1,800円 娯楽", "✓ 2030/04/05 キャッシュバック -500円 未分類");
+        assertThat(summary(html)).contains("取り込み元 カードA", "登録する明細 2件　1,300円", "除外した行 0件");
+        assertThat(shownMonth(html)).isEqualTo("2030-05");
+        assertThat(textOf(html)).contains("2030年5月支払い分 として、2件を登録します。");
+        assertThat(html).doesNotContain("重なる可能性", "明細が1件あります");
         assertThat(data.count()).isZero();
     }
 
@@ -58,23 +54,25 @@ class ImportConfirmTest extends ImportTest {
 
         assertThat(rows(html))
                 .containsExactly(
-                        "2030/04/01 見本書店 100円 食費",
-                        "2030/04/02 見本書店２ 200円 未分類",
-                        "2030/04/03 （店名なし） 300円 未分類",
-                        "2030/04/04 見本書店 400円 食費");
+                        "✓ 2030/04/01 見本書店 100円 食費",
+                        "✓ 2030/04/02 見本書店２ 200円 未分類",
+                        "✓ 2030/04/03 （店名なし） 300円 未分類",
+                        "✓ 2030/04/04 見本書店 400円 食費");
     }
 
     // T-I41。件数の数え方は、ImportReviewTest で確かめる
     @Test
-    void 支払月が2100年になれば_決められないことを表示する() throws Exception {
-        assertThat(summary(confirmHtml(sourceId, "2099/12/1,100,見本書店")))
-                .contains("支払月 決められません（2000年1月〜2099年12月の外になるため）");
+    void 支払月が2100年になれば_空欄にして_選ぶように案内する() throws Exception {
+        String html = confirmHtml(sourceId, "2099/12/1,100,見本書店");
+
+        assertThat(shownMonth(html)).isEmpty();
+        assertThat(html).contains("id=\"paymentMonth-error\">支払月を選んでください。</p>");
     }
 
     // T-I31。合計を1円変えると一致しない
     @ParameterizedTest
     @CsvSource({
-        "'7,500', ✓ 合計が一致 明細と除外した行を合わせた合計が、CSVの合計と同じです。",
+        "'7,500', ✓ 合計が一致 登録しない明細と除外した行も含めた合計が、CSVの合計と同じです。",
         "'7,501', 合計が一致しないため、登録できません。 明細と除外した行を合わせた合計は7,500円、CSVの合計は7,501円です。",
     })
     void 合計の行があれば_明細と除外した行の合計と比べる(String total, String message) throws Exception {
@@ -117,7 +115,7 @@ class ImportConfirmTest extends ImportTest {
                 .containsExactly(
                         "2030/04/05 ミホンスーパー "
                                 + "⚠ 手入力の明細と重なる可能性があります: 2030/04/05　3,000円　見本スーパー（手入力） "
-                                + "3,000円 未分類");
+                                + "同じ支出なら、チェックを外してください。 3,000円 未分類");
     }
 
     // T-I43
@@ -190,6 +188,29 @@ class ImportConfirmTest extends ImportTest {
         assertThat(confirmHtml(sourceId, "2030/4/1,1000,見本書店")).doesNotContain("店名が同じ明細が");
     }
 
+    // T-I26
+    @Test
+    void 金額が分かれているおそれのある明細に印を付け_件数を知らせる() throws Exception {
+        String html = confirmHtml(sourceId, "2030/4/1,1,000", "2030/4/2,1000,見本書店");
+
+        assertThat(rows(html))
+                .containsExactly(
+                        "✓ 2030/04/01 000 ⚠ 金額が「,」で分かれているおそれ 1円 未分類",
+                        "✓ 2030/04/02 見本書店 1,000円 未分類");
+        assertThat(summary(html))
+                .contains("金額が「,」で2つの列に分かれているおそれのある明細が1件あります。")
+                .contains("元のCSVの金額と同じか確かめてください。");
+    }
+
+    @Test
+    void 支払月の初期値が取り込み済みなら_開いたときに知らせる() throws Exception {
+        data.importedFrom(sourceId, "2030-04-01", "2030-05-05", 1000, "見本書店");
+
+        assertThat(confirmHtml(sourceId, "2030/4/2,2000,見本青果店"))
+                .contains("id=\"paymentMonth-error\">2030年5月支払い分は取り込み済みです。")
+                .contains("data-imported-months=\"2030-05\"");
+    }
+
     // T-I46。30分たった後は、実際のサーバー（ImportServerTest）で確かめる
     @ParameterizedTest
     @CsvSource({"/imports/confirm", "/imports/confirm?token=", "/imports/confirm?token=chigau"})
@@ -249,26 +270,5 @@ class ImportConfirmTest extends ImportTest {
 
         assertThat(open("/imports/new")).contains(NOT_FOUND);
         assertThat(open("/imports/new")).doesNotContain(NOT_FOUND);
-    }
-
-    /** 明細の表の行を、タグを除いた文字で返す。 */
-    private static List<String> rows(String html) {
-        String tableBody =
-                DETAIL_ROW.matcher(html).results().map(body -> body.group(1)).findFirst().get();
-        return Pattern.compile("</tr>")
-                .splitAsStream(tableBody)
-                .map(ImportConfirmTest::textOf)
-                .filter(text -> !text.isEmpty())
-                .toList();
-    }
-
-    /** 明細の表より前の部分を、タグを除いた文字で返す。 */
-    private static String summary(String html) {
-        return textOf(html.substring(html.indexOf("<main"), html.indexOf("<table")));
-    }
-
-    /** タグと改行を、1つの空白に置き換える。 */
-    private static String textOf(String html) {
-        return TAG_AND_SPACES.matcher(html).replaceAll(" ").strip();
     }
 }

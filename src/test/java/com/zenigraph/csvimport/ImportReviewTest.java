@@ -61,7 +61,7 @@ class ImportReviewTest {
 
     private static void addRows(List<ImportReview.Row> rows, LocalDate usedOn, int count) {
         for (int i = 0; i < count; i++) {
-            rows.add(new ImportReview.Row(rows.size() + 1, usedOn, 1000, "見本書店", FOOD));
+            rows.add(new ImportReview.Row(rows.size() + 1, usedOn, 1000, "見本書店", FOOD, false));
         }
     }
 }
