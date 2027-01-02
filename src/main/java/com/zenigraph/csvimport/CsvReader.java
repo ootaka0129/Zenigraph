@@ -85,7 +85,10 @@ final class CsvReader {
     private static final Pattern SPLIT_AMOUNT_HEAD = Pattern.compile("[^0-9,]*[0-9]{1,3}");
 
     /** 「,」で分かれた金額の後半かもしれない値 */
-    private static final Pattern SPLIT_AMOUNT_TAIL = Pattern.compile("[0-9]{3}円?");
+    private static final Pattern SPLIT_AMOUNT_TAIL = Pattern.compile("[0-9]{3}" + SPACES + "円?");
+
+    /** 金額の列そのものが、「,」で分かれた金額の後半と分かる値。0で始まる3桁の数字は、金額の書き方としては使わない */
+    private static final Pattern SHIFTED_AMOUNT_TAIL = Pattern.compile("0[0-9]{2}" + SPACES + "円?");
 
     /** 数字も符号もなく、金額の記号だけの値 */
     private static final Pattern AMOUNT_SYMBOLS_ONLY =
@@ -366,7 +369,8 @@ final class CsvReader {
      */
     private String readShopName(List<String> row, List<ItemError> errors) {
         String cell = cellOf(row, source.shopColumn(), Item.SHOP_NAME, errors);
-        String shopName = InputText.trimToNull(cell);
+        // 改行の種類だけが違う店名を、画面と同じように、同じ店名として扱うため、改行をそろえる
+        String shopName = InputText.trimMultilineToNull(cell);
         if (shopName != null && shopName.length() > EntryForm.SHOP_NAME_MAX_LENGTH) {
             errors.add(new ItemError(Item.SHOP_NAME, ItemErrorReason.SHOP_NAME_TOO_LONG));
         }
@@ -479,10 +483,13 @@ final class CsvReader {
     private boolean isAmountMaybeSplit(List<String> row) {
         // 列の番号は1から、行の中の位置は0から数えるため、金額の列の番号が、次の列の位置になる
         int nextIndex = source.amountColumn();
+        String amount = normalizeAmount(row.get(nextIndex - 1));
+        if (SHIFTED_AMOUNT_TAIL.matcher(amount).matches()) {
+            return true;
+        }
         if (nextIndex >= row.size()) {
             return false;
         }
-        String amount = normalizeAmount(row.get(nextIndex - 1));
         String next = normalizeAmount(row.get(nextIndex));
         return next != null
                 && SPLIT_AMOUNT_HEAD.matcher(amount).matches()

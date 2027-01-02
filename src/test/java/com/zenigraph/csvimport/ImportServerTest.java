@@ -202,8 +202,11 @@ class ImportServerTest {
         String body = registerBody(uploaded);
 
         assertThat(post(body + "&category=HIMITSU-VALUE", cookie)).startsWith("HTTP/1.1 400");
-        assertThat(post(body + "&paymentMonth=HIMITSU-MONTH", cookie)).startsWith("HTTP/1.1 ");
+        assertThat(post(body.replace("2030-05", "HIMITSU-MONTH"), cookie))
+                .startsWith("HTTP/1.1 200");
+        assertThat(data.count()).isZero();
         assertThat(post(body, cookie)).startsWith("HTTP/1.1 302");
+        assertThat(data.count()).isEqualTo(1);
 
         assertThat(output)
                 .contains("400 POST /imports ")

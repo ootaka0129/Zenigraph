@@ -200,6 +200,8 @@ class ImportConfirmTest extends ImportTest {
         assertThat(summary(html))
                 .contains("金額が「,」で2つの列に分かれているおそれのある明細が1件あります。")
                 .contains("元のCSVの金額と同じか確かめてください。");
+        assertThat(dataOf(html, 1, "split-amount")).isEqualTo("true");
+        assertThat(dataOf(html, 2, "split-amount")).isNull();
     }
 
     @Test

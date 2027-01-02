@@ -172,6 +172,11 @@ class CsvValueTest {
                 "-12, 345          | -12  | true",
                 "１,０００         | 1    | true",
                 "1,000,            | 1    | true",
+                "1,000 円          | 1    | true",
+                "000               | 0    | true",
+                "012円,備考        | 12   | true",
+                "0,備考            | 0    | false",
+                "00001000          | 1000 | false",
                 "500円,123         | 500  | false",
                 "1000,123          | 1000 | false",
                 "'\"1,000\",123' | 1000 | false",
@@ -192,6 +197,15 @@ class CsvValueTest {
         assertThat(withoutHeader.amount()).isEqualTo(amount);
         assertThat(withoutHeader.isAmountMaybeSplit()).isEqualTo(isMaybeSplit);
         assertThat(withHeader).isEqualTo(withoutHeader);
+    }
+
+    @Test
+    void 店名の中の改行は_種類が違っても同じ店名にする() {
+        CsvResult result =
+                CsvSetting.detailsOnly()
+                        .read("2030/4/1,\"見本\r\n書店\",100", "2030/4/2,\"見本\n書店\",200");
+
+        assertThat(result.details()).extracting(Detail::shopName).containsOnly("見本\n書店");
     }
 
     private static Detail onlyDetail(CsvResult result) {

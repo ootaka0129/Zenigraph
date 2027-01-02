@@ -195,6 +195,12 @@ document.getElementById("overlap-count")?.addEventListener("click", () => {
     firstBox.focus();
 });
 registerForm.addEventListener("submit", createCategoryInputs);
+// 入力の欄やチェックでEnterを押すと、確認の途中でも登録されるため止める。「登録する」の上では、Enterでも登録できる
+registerForm.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" && event.target.matches("input")) {
+        event.preventDefault();
+    }
+});
 
 // --- 画面を開いたとき ---
 

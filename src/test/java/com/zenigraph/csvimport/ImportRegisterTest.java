@@ -193,6 +193,14 @@ class ImportRegisterTest extends ImportTest {
         assertThat(summary(shownAgain)).contains("登録する明細 2件　500円 登録しない明細 1件　100円");
         assertThat(data.imports()).hasSize(1);
 
+        // 割り当てた値が変わると、次に送るときに、変更したカテゴリが送られなくなる
+        String food = String.valueOf(data.food());
+        assertThat(dataOf(shownAgain, 1, "assigned"))
+                .isEqualTo(dataOf(html, 1, "assigned"))
+                .isNotEqualTo(food);
+        assertThat(dataOf(shownAgain, 1, "category")).isEqualTo(food);
+        assertThat(dataOf(shownAgain, 1, "amount")).isEqualTo("100");
+
         // 印の付いた画面からは、そのまま登録できる
         register(ImportRequest.of(shownAgain).month("2030-05").category(1, data.food()), "2030-05");
         assertThat(data.shopCategories()).containsExactly("見本書店=食費");
@@ -253,6 +261,8 @@ class ImportRegisterTest extends ImportTest {
                 .contains("重なりが1件増えました。", "重なりが1件なくなりました。", "重なる手入力の明細が1件変わりました。")
                 .contains("登録する明細 3件　800円 登録しない明細 2件　700円");
         assertThat(data.imports()).isEmpty();
+        assertThat(dataOf(shownAgain, 2, "change")).isEqualTo("REMOVED");
+        assertThat(dataOf(shownAgain, 4, "change")).isNull();
 
         register(ImportRequest.of(shownAgain), "2030-05");
     }

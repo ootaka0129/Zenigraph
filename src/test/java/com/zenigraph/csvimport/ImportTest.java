@@ -84,6 +84,15 @@ abstract class ImportTest extends WebTest {
         return TAG_AND_SPACES.matcher(html).replaceAll(" ").strip();
     }
 
+    /** 明細の行にある、import-confirm.js に渡す値を返す。なければ null を返す。 */
+    protected static String dataOf(String html, int row, String name) {
+        String rowHtml = html.substring(html.indexOf("data-row=\"" + row + "\""));
+        Matcher data =
+                Pattern.compile("data-" + name + "=\"([^\"]*)\"")
+                        .matcher(rowHtml.substring(0, rowHtml.indexOf("</tr>")));
+        return data.find() ? data.group(1) : null;
+    }
+
     /** 支払月の欄に入っている値を返す。空欄なら空文字を返す。 */
     protected static String shownMonth(String html) {
         Matcher input = MONTH_INPUT.matcher(html);
