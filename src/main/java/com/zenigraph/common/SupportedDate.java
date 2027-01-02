@@ -9,6 +9,7 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 import java.time.LocalDate;
+import java.time.YearMonth;
 
 /** アプリで扱う範囲（{@link Months}）の日付であることを確かめる。 */
 @Target(ElementType.FIELD)
@@ -31,7 +32,7 @@ public @interface SupportedDate {
             if (value == null) {
                 return true;
             }
-            return !value.isBefore(Months.FIRST_DATE) && !value.isAfter(Months.LAST_DATE);
+            return Months.contains(YearMonth.from(value));
         }
     }
 }

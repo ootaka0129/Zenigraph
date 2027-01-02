@@ -30,9 +30,14 @@ public final class Months {
         } catch (DateTimeParseException e) {
             throw new IllegalArgumentException("年月の形式が正しくありません");
         }
-        if (month.isBefore(MIN) || month.isAfter(MAX)) {
+        if (!contains(month)) {
             throw new IllegalArgumentException("年月が範囲の外です");
         }
         return month;
+    }
+
+    /** アプリで扱う範囲の年月かを調べる。 */
+    public static boolean contains(YearMonth month) {
+        return !month.isBefore(MIN) && !month.isAfter(MAX);
     }
 }

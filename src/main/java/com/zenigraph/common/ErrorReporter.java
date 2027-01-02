@@ -15,6 +15,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.TypeMismatchException;
 import org.springframework.stereotype.Component;
 import org.springframework.web.ErrorResponse;
+import org.springframework.web.multipart.MultipartException;
 import org.springframework.web.servlet.HandlerMapping;
 import org.thymeleaf.exceptions.TemplateProcessingException;
 
@@ -114,16 +115,17 @@ public class ErrorReporter {
         return sqlState.startsWith(CONNECTION_FAILURE) || sqlState.startsWith(DATABASE_NOT_RUNNING);
     }
 
-    /** 状態コードを決める。例外が状態コードを持てばその値、値の変換の失敗なら400、それ以外は500とする。 */
+    /** 状態コードを決める。例外が状態コードを持てばその値、値の変換の失敗か、ファイルを送る形式の誤りなら400、それ以外は500とする。 */
     private static int statusOf(List<Throwable> chain) {
         Optional<ErrorResponse> response = find(chain, ErrorResponse.class).findFirst();
         if (response.isPresent()) {
             return response.get().getStatusCode().value();
         }
-        boolean invalidValue =
+        boolean isInvalidRequest =
                 find(chain, TypeMismatchException.class).findAny().isPresent()
-                        || find(chain, InvalidParameterException.class).findAny().isPresent();
-        return invalidValue ? 400 : 500;
+                        || find(chain, InvalidParameterException.class).findAny().isPresent()
+                        || find(chain, MultipartException.class).findAny().isPresent();
+        return isInvalidRequest ? 400 : 500;
     }
 
     /** 例外の並びから、指定した種類のものだけを取り出す。 */

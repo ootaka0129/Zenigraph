@@ -7,12 +7,12 @@ import org.springframework.validation.Errors;
 public final class InputText {
 
     /**
-     * 空白とみなす文字。全角の空白、改行、タブのほか、ノーブレークスペース（U+00A0 など）も含む。
+     * 正規表現の {@code []} の中に書く、空白とみなす文字。全角の空白、改行、タブのほか、ノーブレークスペース（U+00A0 など）も含む。
      *
      * <p>標準の {@code strip()}
-     * はノーブレークスペースを除かないため、見た目が同じ店名でも違う店名として扱われ、重複の警告が出ない。前後の空白と、長い数字の途中の空白とで対象がずれないよう、両方でこの定数を使う。
+     * はノーブレークスペースを除かないため、見た目が同じ店名でも違う店名として扱われ、重複の警告が出ない。前後の空白と、文字の途中の空白とで対象がずれないよう、どの処理でもこの定数を使う。
      */
-    private static final String SPACES = "\\p{javaWhitespace}\\p{javaSpaceChar}";
+    public static final String SPACES = "\\p{javaWhitespace}\\p{javaSpaceChar}";
 
     /**
      * 文字列の先頭か末尾に続く空白。

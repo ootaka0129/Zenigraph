@@ -65,10 +65,7 @@
         <div class="warn" id="same-entries" role="alert" th:if="${duplicated}">
             <span th:text="#{entry.form.same}"></span>
             <div th:each="same : ${sameEntries}">
-                <b th:text="${#temporals.format(same.usedOn, 'yyyy/MM/dd')}
-                    + '　' + #{common.yen(${same.amount})}
-                    + '　' + ${same.shopName ?: ''}
-                    + '（' + ${same.manual ? #messages.msg('entry.source.manual') : same.sourceName} + '）'"></b>
+                <b><th:block th:replace="~{fragments/entry-fields :: summary(${same}, ${same.manual ? #messages.msg('entry.source.manual') : same.sourceName})}"></th:block></b>
                 <span class="memo" th:text="#{entry.form.sameNote(${same.note ?: #messages.msg('entry.note.none')})}"></span>
             </div>
         </div>

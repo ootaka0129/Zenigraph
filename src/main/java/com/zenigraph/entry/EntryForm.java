@@ -17,7 +17,7 @@ import org.springframework.format.annotation.DateTimeFormat;
 public class EntryForm {
 
     /** 店名の文字数の上限。画面の {@code maxlength} とメッセージの文字数も、同じ値にする */
-    static final int SHOP_NAME_MAX_LENGTH = 200;
+    public static final int SHOP_NAME_MAX_LENGTH = 200;
 
     /** 備考の文字数の上限。CSVの明細でも使う。画面の {@code maxlength} とメッセージの文字数も、同じ値にする */
     static final int NOTE_MAX_LENGTH = 500;

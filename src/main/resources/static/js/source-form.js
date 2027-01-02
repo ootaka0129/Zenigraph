@@ -15,8 +15,6 @@ const keywords = document.getElementById("keywords");
 const keywordTemplate = document.getElementById("keyword-template");
 const addKeywordButton = document.getElementById("add-keyword");
 
-// 取り込むときの上限と同じ1MB
-const MAX_FILE_BYTES = 1024 * 1024;
 // 表示する行数。これより多い行は、間を省略する
 const SHOWN_HEAD_ROWS = 10;
 const SHOWN_TAIL_ROWS = 5;
@@ -49,7 +47,7 @@ function fillText(text, ...values) {
 /** 選ばれたファイルを読み込み、中身を表示する。選択が外れたら、表示も消す。 */
 async function loadFile() {
     const file = csvFile.files[0];
-    const isTooLarge = file && file.size > MAX_FILE_BYTES;
+    const isTooLarge = file && file.size > MAX_CSV_BYTES;
     // 先に消す。読み込みに失敗したときに、前のファイルの中身を見ながら設定してしまうのを防ぐ
     csvBytes = null;
     csvRows = [];

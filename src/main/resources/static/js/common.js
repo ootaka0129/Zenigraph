@@ -2,6 +2,9 @@
 
 // すべての画面で使う処理。ほかのJavaScriptより先に読み込まれる
 
+// 取り込めるCSVの大きさの上限（1MB）。サーバーの application.properties の上限と同じ値にする
+const MAX_CSV_BYTES = 1024 * 1024;
+
 /** JSONを取得する。通信できないときと、200以外のときは、同じ失敗として例外を投げる。 */
 async function fetchJson(url) {
     const response = await fetch(url);

@@ -75,6 +75,38 @@
             e.id
     </select>
 
+    <select id="findManualExpenses" resultType="com.zenigraph.entry.ManualExpense">
+        SELECT
+            e.id,
+            e.used_on,
+            e.amount,
+            e.shop_name
+        FROM
+            entries e
+        WHERE
+            e.deleted_at IS NULL
+            AND e.import_id IS NULL
+            AND e.entry_type = 'EXPENSE'
+            AND e.used_on BETWEEN #{from} AND #{to}
+        ORDER BY
+            e.id
+    </select>
+
+    <select id="findImportedContents" resultType="com.zenigraph.entry.EntryContent">
+        SELECT
+            e.used_on,
+            e.amount,
+            e.shop_name
+        FROM
+            entries e
+            INNER JOIN imports i
+                ON i.id = e.import_id
+        WHERE
+            e.deleted_at IS NULL
+            AND i.import_source_id = #{sourceId}
+            AND e.used_on BETWEEN #{from} AND #{to}
+    </select>
+
     <insert id="insert">
         INSERT INTO entries (
             entry_type,

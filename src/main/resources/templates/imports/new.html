@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org"
+    th:replace="~{fragments/layout :: page('import.new.title', 'imports', ~{::main}, ~{::script})}">
+<head>
+    <script defer th:unless="${sources.empty}" th:src="@{/js/import-new.js}"></script>
+</head>
+<body>
+<main>
+    <section class="card form stack" th:if="${sources.empty}">
+        <h1 th:text="#{import.new.title}">CSVの取り込み</h1>
+        <p th:text="#{import.new.empty}"></p>
+        <a class="btn" th:href="@{/sources/new}" th:text="#{import.new.setUp}">取り込み元を設定する</a>
+    </section>
+
+    <form class="card form" id="upload-form" method="post" enctype="multipart/form-data" novalidate
+        th:unless="${sources.empty}" th:action="@{/imports/confirm}" th:object="${uploadForm}">
+        <h1 th:text="#{import.new.title}">CSVの取り込み</h1>
+
+        <div class="errbox" role="alert" th:if="${reviewNotFound}">
+            <p th:text="#{import.confirm.notFound}"></p>
+        </div>
+        <div class="errbox" role="alert" th:if="${failure}">
+            <p th:text="#{${'import.failure.' + failure.reason}(${failure.rowNumber})}"></p>
+            <a th:href="@{/sources/{id}/edit(id=*{sourceId})}" th:text="#{import.new.openSource}">取り込み元の設定を開く</a>
+        </div>
+        <div class="errbox" role="alert" th:unless="${#lists.isEmpty(unreadableRows)}">
+            <p><b th:text="#{import.unreadable.title(${unreadableCount})}"></b><span th:text="#{import.unreadable.notSaved}"></span></p>
+            <table>
+                <thead>
+                    <tr>
+                        <th th:text="#{import.unreadable.row}">行</th>
+                        <th th:text="#{import.unreadable.item}">項目</th>
+                        <th th:text="#{import.unreadable.reason}">理由</th>
+                    </tr>
+                </thead>
+                <tbody th:each="row : ${unreadableRows}">
+                    <tr th:each="error : ${row.errors}" th:with="item=#{${'import.item.' + error.item}}">
+                        <td th:text="${row.rowNumber}"></td>
+                        <td class="nw" th:text="${item}"></td>
+                        <td th:text="#{${'import.itemError.' + error.reason}(${item})}"></td>
+                    </tr>
+                </tbody>
+            </table>
+            <p th:if="${omittedCount > 0}" th:text="#{import.unreadable.omitted(${omittedCount})}"></p>
+            <p class="hint" th:text="#{import.unreadable.hint}"></p>
+            <a th:href="@{/sources/{id}/edit(id=*{sourceId})}" th:text="#{import.new.openSource}">取り込み元の設定を開く</a>
+        </div>
+
+        <div class="field">
+            <b><label for="sourceId" th:text="#{import.sourceId.label}">取り込み元</label><span class="req" th:text="#{common.required}">必須</span></b>
+            <select th:field="*{sourceId}"
+                th:aria-invalid="${#fields.hasErrors('sourceId')} ? 'true'"
+                th:aria-describedby="${#fields.hasErrors('sourceId')} ? 'sourceId-error'">
+                <option value="" th:text="#{import.sourceId.choose}">選んでください</option>
+                <!--/* data-closing は、選んだときに import-new.js が表示する */-->
+                <option th:each="source : ${sources}" th:with="schedule=${source.paymentSchedule}"
+                    th:value="${source.id}" th:disabled="${schedule == null}"
+                    th:data-closing="${schedule == null} ? null
+                        : #{source.closing.summary(${schedule.closingDay}, ${schedule.paymentMonthOffset}, ${schedule.paymentDay})}"
+                    th:text="${schedule == null} ? #{import.sourceId.noClosing(${source.name})} : ${source.name}"></option>
+            </select>
+            <span th:replace="~{fragments/layout :: fieldError('sourceId')}"></span>
+            <p class="hint" id="closing"></p>
+        </div>
+
+        <div class="field">
+            <b><label for="file" th:text="#{import.file.label}">CSVファイル</label><span class="req" th:text="#{common.required}">必須</span></b>
+            <input class="t" type="file" id="file" name="file" accept=".csv,text/csv"
+                th:aria-invalid="${#fields.hasErrors('file')} ? 'true'"
+                th:aria-describedby="${#fields.hasErrors('file')} ? 'file-error' : 'file-hint'">
+            <span th:replace="~{fragments/layout :: fieldError('file')}"></span>
+            <!--/* 送る前に、import-new.js が表示する */-->
+            <p class="error" id="too-large-error" role="alert" hidden th:text="#{import.file.tooLarge}"></p>
+            <p class="hint" id="file-hint" th:text="#{import.file.hint}"></p>
+        </div>
+
+        <div class="field"><button class="btn" th:text="#{import.new.submit}">内容を確認する</button></div>
+    </form>
+</main>
+</body>
+</html>

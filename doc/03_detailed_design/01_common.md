@@ -176,6 +176,7 @@ flowchart TD
 | `ErrorResponse` を実装する例外（`ResponseStatusException`、必要な値がない、URLがない、メソッドが違う、など） | その例外が持つ値 |
 | `TypeMismatchException`（年月、基準、`id` などを変換できない） | 400 |
 | Tomcatの `InvalidParameterException`（`?month=%zz` のような壊れた値） | 400 |
+| `MultipartException`（ファイルを送る形式が壊れている。大きすぎる場合はCSVの取り込みの2章） | 400 |
 | 上のどれでもない | 500 |
 
 - データベースにつながらないときの例外は、トランザクションの有無で種類が変わる（`MyBatisSystemException` と `CannotCreateTransactionException`）。どちらも原因をたどると `SQLState` が `08001` の例外があるため、種類ではなく `SQLState` で見分ける（実測）。`57P` は、データベースが停止の途中にあるときなどの値

@@ -5,9 +5,9 @@
 明細を「食費」や「給与」などに分けるカテゴリを扱います。次のことができます。
 
 - カテゴリを、支出と収入に分けて取り出す
-- 店名とカテゴリの組み合わせを記録する。次のCSVの取り込み（これから作る機能）で、同じ店名の明細にカテゴリを割り当てるために使う
+- 店名とカテゴリの組み合わせを記録する。CSVの取り込みで、同じ店名の明細にカテゴリを割り当てるために使う
 
-このフォルダだけの画面はなく、[entry](../entry/README.md) から使われます。
+このフォルダだけの画面はなく、[entry](../entry/README.md) と [csvimport](../csvimport/README.md) から使われます。
 
 ## まず読むファイル
 
@@ -17,14 +17,15 @@
 
 | ファイル | 役割 |
 |---|---|
-| [CategoryService.java](CategoryService.java) | ほかの機能がカテゴリを使うときの入り口（Service）。一覧の取り出し、存在の確認、店名とカテゴリの記録をする |
+| [CategoryService.java](CategoryService.java) | ほかの機能がカテゴリを使うときの入り口（Service）。一覧の取り出し、存在の確認、店名とカテゴリの記録と、その取り出しをする |
 | [CategoryMapper.java](CategoryMapper.java) | カテゴリと、店名とカテゴリの記録を読み書きするSQLの呼び出し口（Mapper）。SQLの本体は `CategoryMapper.xml` にある |
 | [Category.java](Category.java) | データベースから取り出したカテゴリ1件分の値。画面のカテゴリのボタンや、絞り込みの選択肢になる |
+| [ShopCategory.java](ShopCategory.java) | データベースから取り出した、店名とカテゴリの記録1件分の値。`CategoryService` が、カテゴリの名前などを付けて返すために使う |
 | [EntryType.java](EntryType.java) | 支出か収入かの選択肢（区分）。カテゴリと明細の両方で使う |
 
 ### ファイルを分けている理由
 
-- **明細とフォルダを分ける**: カテゴリは、明細のほかに、これから作るCSVの取り込みとホームでも使うためです。
+- **明細とフォルダを分ける**: カテゴリは、明細のほかに、CSVの取り込みと、これから作るホームの集計でも使うためです。
 - **`EntryType` がここにある**: `entry` に置くと、カテゴリから明細を使うことになります。フォルダどうしが互いに使い合うと、片方だけを直したりテストしたりできなくなるため、使う向きを `entry` から `category` への一方だけにしています。
 
 ## 一緒に使うファイル
@@ -35,7 +36,7 @@
 | [V2__insert_initial_categories.sql](../../../../resources/db/migration/V2__insert_initial_categories.sql) | はじめから使えるカテゴリを登録するSQL。アプリの起動時に、まだ実行していなければ1回だけ実行される |
 | [SchemaTest.java](../../../../../test/java/com/zenigraph/category/SchemaTest.java) | はじめのカテゴリと、すべてのテーブルと制約が設計どおりに作られることを確かめる |
 
-店名とカテゴリの記録は、明細の編集と一緒に [EntryEditTest.java](../../../../../test/java/com/zenigraph/entry/EntryEditTest.java) で確かめています。画面とJavaScriptはありません。
+店名とカテゴリの記録は、明細の編集と一緒に [EntryEditTest.java](../../../../../test/java/com/zenigraph/entry/EntryEditTest.java) で、記録したカテゴリの割り当ては、CSVの取り込みの [ImportConfirmTest.java](../../../../../test/java/com/zenigraph/csvimport/ImportConfirmTest.java) で確かめています。画面とJavaScriptはありません。
 
 ## 処理の流れ
 
@@ -53,6 +54,13 @@
 2. `CategoryMapper` が保存する。同じ店名の記録があれば、新しいカテゴリに置き換える
 
 置き換えるのは、最後に選んだカテゴリを、次の取り込みで使う決まりのためです。
+
+### 記録したカテゴリを取り込みで使う
+
+1. CSVを読み取ると、`ImportService` が `findAllByShopName` を呼び、すべての店名とカテゴリの記録を受け取る
+2. 記録がない店名には、`getUncategorized` で受け取った「未分類」を使う
+
+まとめて取り出すのは、店名を1つずつ調べると、明細の数だけSQLが必要になるためです。
 
 ## 設計書
 
