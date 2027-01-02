@@ -168,7 +168,7 @@ class ImportNewTest extends ImportTest {
         assertThat(data.count()).isZero();
     }
 
-    // T-I21、T-I22。1行に2つの誤りがある行も、1行と数える
+    // T-I21、T-I22、T-I25。1行に2つの誤りがある行も、1行と数える
     @Test
     void 行番号_項目名_理由を_行番号の順に表示する() throws Exception {
         String html =
@@ -179,9 +179,10 @@ class ImportNewTest extends ImportTest {
                                 VALID_LINE,
                                 "1999/12/31,," + "あ".repeat(201),
                                 "4月1日,3000000000",
-                                "2030/4/1"));
+                                "2030/4/1",
+                                "4月1日,1,000,見本書店"));
 
-        assertThat(html).contains("読み取れない行が4件あるため、取り込めません。");
+        assertThat(html).contains("読み取れない行が5件あるため、取り込めません。");
         assertThat(
                         ERROR_ROW
                                 .matcher(html)
@@ -198,7 +199,8 @@ class ImportNewTest extends ImportTest {
                         "5|店名|店名の列がありません",
                         "5|金額|金額が大きすぎます",
                         "6|店名|店名の列がありません",
-                        "6|金額|金額の列がありません");
+                        "6|金額|金額の列がありません",
+                        "7|列|列の数が見出しより多くなっています");
     }
 
     // T-I24

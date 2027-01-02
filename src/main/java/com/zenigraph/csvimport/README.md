@@ -42,7 +42,7 @@
 
 | テスト | 役割 |
 |---|---|
-| [CsvReaderTest.java](../../../../../test/java/com/zenigraph/csvimport/CsvReaderTest.java) | 文字コード、引用符、空行、行の扱いを確かめる |
+| [CsvReaderTest.java](../../../../../test/java/com/zenigraph/csvimport/CsvReaderTest.java) | 文字コード、引用符、空行、行の扱い、列の数を確かめる |
 | [CsvValueTest.java](../../../../../test/java/com/zenigraph/csvimport/CsvValueTest.java) | 日付、金額、店名の読み取りを、設計書の表の順に確かめる |
 | [CsvTotalTest.java](../../../../../test/java/com/zenigraph/csvimport/CsvTotalTest.java) | 除外条件と、合計の行の読み取りを確かめる |
 | [ImportReviewTest.java](../../../../../test/java/com/zenigraph/csvimport/ImportReviewTest.java) | 支払月の初期値の決め方を確かめる |

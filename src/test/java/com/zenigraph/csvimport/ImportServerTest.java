@@ -106,20 +106,23 @@ class ImportServerTest {
     // T-I23
     @Test
     void CSVの値を_誤りの表示とログに出さない(CapturedOutput output) throws IOException {
+        String header = "利用日,金額,店名\n";
         String secretLine = "himitsu-date,98765x,HIMITSU-SHOP\n";
 
-        String unreadable = upload(bytes("見出し\n" + secretLine));
-        String brokenQuote = upload(bytes("見出し\n" + secretLine + "\"HIMITSU\"x\n"));
-        String undecodable = upload(bytes("見出し\n" + secretLine + "\0"));
+        String unreadable = upload(bytes(header + secretLine));
+        String tooManyColumns = upload(bytes(header + "2030/4/1,1,HIMITSU-SHOP,98765\n"));
+        String brokenQuote = upload(bytes(header + secretLine + "\"HIMITSU\"x\n"));
+        String undecodable = upload(bytes(header + secretLine + "\0"));
         String noDetails = upload(bytes("HIMITSU-HEADER\n"));
         String tooLarge = upload(bytes("HIMITSU".repeat(ONE_MEGABYTE / 7 + 1)));
 
         assertThat(unreadable).contains("読み取れない行が1件", "日付として読み取れません", "数字として読み取れません");
+        assertThat(tooManyColumns).contains("列の数が見出しより多くなっています");
         assertThat(brokenQuote).contains("3行目の引用符を読み取れません。");
         assertThat(undecodable).contains("文字を読み取れませんでした。");
         assertThat(noDetails).contains("取り込む明細が1件もありません。");
         assertThat(tooLarge).contains("ファイルは1MB以下にしてください。");
-        assertThat(unreadable + brokenQuote + undecodable + noDetails + tooLarge)
+        assertThat(unreadable + tooManyColumns + brokenQuote + undecodable + noDetails + tooLarge)
                 .doesNotContainIgnoringCase("himitsu")
                 .doesNotContain("98765");
         assertThat(output).doesNotContain("himitsu", "HIMITSU", "98765", "sample.csv");

@@ -7,12 +7,12 @@ import org.springframework.validation.Errors;
 public final class InputText {
 
     /**
-     * 空白とみなす文字。全角の空白、改行、タブのほか、ノーブレークスペース（U+00A0 など）も含む。
+     * 正規表現の {@code []} の中に書く、空白とみなす文字。全角の空白、改行、タブのほか、ノーブレークスペース（U+00A0 など）も含む。
      *
      * <p>標準の {@code strip()}
      * はノーブレークスペースを除かないため、見た目が同じ店名でも違う店名として扱われ、重複の警告が出ない。前後の空白と、文字の途中の空白とで対象がずれないよう、どの処理でもこの定数を使う。
      */
-    private static final String SPACES = "\\p{javaWhitespace}\\p{javaSpaceChar}";
+    public static final String SPACES = "\\p{javaWhitespace}\\p{javaSpaceChar}";
 
     /**
      * 文字列の先頭か末尾に続く空白。
@@ -21,8 +21,6 @@ public final class InputText {
      */
     private static final Pattern EDGE_SPACES =
             Pattern.compile("\\A[" + SPACES + "]+|(?<![" + SPACES + "])[" + SPACES + "]+\\z");
-
-    private static final Pattern ANY_SPACES = Pattern.compile("[" + SPACES + "]+");
 
     /** 長い数字の途中にあっても無視する文字。長音記号は、ハイフンの代わりに入力されやすいため含める */
     private static final String SEPARATORS = SPACES + "\\-－‐‑‒–—―−ーｰ";
@@ -46,11 +44,6 @@ public final class InputText {
         }
         String trimmed = EDGE_SPACES.matcher(text).replaceAll("");
         return trimmed.isEmpty() ? null : trimmed;
-    }
-
-    /** 途中も含めて、すべての空白（全角とノーブレークスペースを含む）を除く。 */
-    public static String removeSpaces(String text) {
-        return ANY_SPACES.matcher(text).replaceAll("");
     }
 
     /**

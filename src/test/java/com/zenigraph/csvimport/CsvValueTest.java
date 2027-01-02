@@ -1,6 +1,7 @@
 package com.zenigraph.csvimport;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 import com.zenigraph.csvimport.CsvResult.Detail;
 import com.zenigraph.csvimport.CsvResult.Item;
@@ -8,6 +9,7 @@ import com.zenigraph.csvimport.CsvResult.ItemError;
 import com.zenigraph.csvimport.CsvResult.ItemErrorReason;
 import com.zenigraph.csvimport.CsvResult.UnreadableRow;
 import com.zenigraph.source.ExpenseSign;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -59,19 +61,37 @@ class CsvValueTest {
         "'1,000円', 1000, -1000",
         "'１，０００', 1000, -1000",
         "'￥１，０００', 1000, -1000",
-        "'1 000　', 1000, -1000",
+        "'　1,234,567 ', 1234567, -1234567",
         "+500, 500, -500",
         "-500, -500, 500",
         "－500, -500, 500",
         "\u2212500, -500, 500",
         "0, 0, 0",
+        "¥-500, -500, 500",
+        "-¥500, -500, 500",
+        "- 500, -500, 500",
+        "'- ¥　1,500 円', -1500, 1500",
         "1000.5, AMOUNT_UNREADABLE, AMOUNT_UNREADABLE",
         "'(1,000)', AMOUNT_UNREADABLE, AMOUNT_UNREADABLE",
         "'▲1,000', AMOUNT_UNREADABLE, AMOUNT_UNREADABLE",
         "約1000, AMOUNT_UNREADABLE, AMOUNT_UNREADABLE",
         "-, AMOUNT_UNREADABLE, AMOUNT_UNREADABLE",
+        "'500-', AMOUNT_UNREADABLE, AMOUNT_UNREADABLE",
+        "'--500', AMOUNT_UNREADABLE, AMOUNT_UNREADABLE",
+        "'-¥-500', AMOUNT_UNREADABLE, AMOUNT_UNREADABLE",
+        "'1,000 500', AMOUNT_UNREADABLE, AMOUNT_UNREADABLE",
+        "'1 000', AMOUNT_UNREADABLE, AMOUNT_UNREADABLE",
+        "'1円50', AMOUNT_UNREADABLE, AMOUNT_UNREADABLE",
+        "'1,5', AMOUNT_UNREADABLE, AMOUNT_UNREADABLE",
+        "'1,0000', AMOUNT_UNREADABLE, AMOUNT_UNREADABLE",
+        "'1000,000', AMOUNT_UNREADABLE, AMOUNT_UNREADABLE",
+        "',500', AMOUNT_UNREADABLE, AMOUNT_UNREADABLE",
+        "'1,000\n2,000', AMOUNT_UNREADABLE, AMOUNT_UNREADABLE",
         "'', AMOUNT_MISSING, AMOUNT_MISSING",
         "'　', AMOUNT_MISSING, AMOUNT_MISSING",
+        "円, AMOUNT_MISSING, AMOUNT_MISSING",
+        "¥, AMOUNT_MISSING, AMOUNT_MISSING",
+        "'\\ 円', AMOUNT_MISSING, AMOUNT_MISSING",
         "'3,000,000,000', AMOUNT_TOO_LARGE, AMOUNT_TOO_LARGE",
         "12345678901234567890, AMOUNT_TOO_LARGE, AMOUNT_TOO_LARGE",
         "2147483647, 2147483647, -2147483647",
@@ -81,6 +101,25 @@ class CsvValueTest {
     void 金額を読み取る(String cell, String expectedForPlus, String expectedForMinus) {
         assertAmount(ExpenseSign.PLUS, cell, expectedForPlus);
         assertAmount(ExpenseSign.MINUS, cell, expectedForMinus);
+    }
+
+    // 1つの値だけで、取り込めるCSVの大きさの上限（1MB）に近い場合
+    @ParameterizedTest
+    @CsvSource({
+        "'', 1, '', AMOUNT_TOO_LARGE",
+        "'', 1, x, AMOUNT_UNREADABLE",
+        "1, ',000', '', AMOUNT_TOO_LARGE",
+        "1, ',000', ',', AMOUNT_UNREADABLE",
+        "1, ' ', 1, AMOUNT_UNREADABLE",
+        "-, ' ', ¥, AMOUNT_UNREADABLE",
+        "'', ¥, '', AMOUNT_MISSING",
+        "'', -, '', AMOUNT_UNREADABLE",
+    })
+    void とても長い金額でも_時間がかからず_例外にならない(String start, String repeated, String end, String reason) {
+        String cell = start + repeated.repeat(1_000_000 / repeated.length()) + end;
+
+        assertTimeoutPreemptively(
+                Duration.ofSeconds(5), () -> assertAmount(ExpenseSign.PLUS, cell, reason));
     }
 
     // T-I20

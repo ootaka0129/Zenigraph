@@ -76,8 +76,10 @@ public record CsvResult(
     /** 1つの項目を読み取れない理由。 */
     public record ItemError(Item item, ItemErrorReason reason) {}
 
-    /** CSVから読み取る項目。文言は、{@code messages.properties} の {@code import.item.} に書く。 */
+    /** 誤りのあった項目。文言は、{@code messages.properties} の {@code import.item.} に書く。 */
     public enum Item {
+        /** 1つの項目ではなく、行の列の並び */
+        COLUMN,
         USED_ON,
         SHOP_NAME,
         AMOUNT
@@ -87,6 +89,8 @@ public record CsvResult(
     public enum ItemErrorReason {
         /** 行の列の数が、設定した列の番号より少ない */
         COLUMN_MISSING,
+        /** 見出しの最後の列より後ろに、値がある。項目がずれているおそれがあるため、この行のほかの理由は示さない */
+        TOO_MANY_COLUMNS,
         /** 日付が空か、読み取れる4つの形式のどれでもない */
         DATE_UNREADABLE,
         /** 2月30日など、暦にない日付 */
@@ -95,7 +99,7 @@ public record CsvResult(
         DATE_OUT_OF_RANGE,
         SHOP_NAME_TOO_LONG,
         AMOUNT_MISSING,
-        /** 金額に、符号、数字、除いてよい記号のほかの文字がある */
+        /** 金額に、読み取れる形（例: {@code -¥1,000円}）ではない */
         AMOUNT_UNREADABLE,
         AMOUNT_TOO_LARGE
     }

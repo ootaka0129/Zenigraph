@@ -54,10 +54,33 @@ final class CsvReader {
                     Pattern.compile("([0-9]{4})([0-9]{2})([0-9]{2})"),
                     Pattern.compile("([0-9]{4})年([0-9]{1,2})月([0-9]{1,2})日"));
 
-    /** 金額から除いてよい記号。Shift_JISの「¥」は、読み取ると「\」になるため、両方を除く */
-    private static final Pattern AMOUNT_SYMBOLS = Pattern.compile("[,¥\\\\円]");
+    // 下の正規表現の「*+」と「++」は、一致した分を調べ直さない指定。とても長い値でも、時間がかからないようにする
 
-    private static final Pattern SIGNED_NUMBER = Pattern.compile("[-+]?([0-9]+)");
+    private static final String SPACES = "[" + InputText.SPACES + "]*+";
+
+    /** 円の記号。Shift_JISの「¥」は、読み取ると「\」になるため、両方を受け付ける */
+    private static final String YEN = "[¥\\\\]";
+
+    /** 数字だけか、3桁ごとに「,」で区切った数字 */
+    private static final String DIGITS = "(?<digits>[0-9]++|[0-9]{1,3}(?:,[0-9]{3})++)";
+
+    /**
+     * 読み取れる金額の形。符号は、円の記号の前か後に1つまで付けられる（例: {@code -¥1,000}、{@code ¥-1,000}）。
+     *
+     * <p>記号や空白を除いてから読み取ると、「1,000 500」が1,000,500円になるなど、間違った金額に気づけないため、形の合うものだけを受け付ける。
+     */
+    private static final Pattern AMOUNT =
+            Pattern.compile(
+                    "(?:"
+                            + ("[-+]?" + SPACES + "(?:" + YEN + SPACES + ")?")
+                            + "|"
+                            + (YEN + SPACES + "[-+]" + SPACES)
+                            + ")"
+                            + (DIGITS + SPACES + "円?"));
+
+    /** 数字も符号もなく、金額の記号だけの値 */
+    private static final Pattern AMOUNT_SYMBOLS_ONLY =
+            Pattern.compile("[¥\\\\円" + InputText.SPACES + "]*+");
 
     /** 読み取る金額の桁数の上限。{@code long} に必ず入る桁数とする */
     private static final int AMOUNT_MAX_DIGITS = 18;
@@ -75,6 +98,10 @@ final class CsvReader {
 
     private final List<Detail> details = new ArrayList<>();
     private final List<UnreadableRow> unreadableRows = new ArrayList<>();
+
+    /** 見出しの列の数。末尾の空の見出しは数えない。見出しのない取り込み元では使わない */
+    private int headerColumnCount;
+
     private int excludedCount;
     private long excludedTotal;
     private long csvTotal;
@@ -181,6 +208,7 @@ final class CsvReader {
             int rowNumber = index + 1;
             switch (kindOf(row, rowNumber, rows.size())) {
                 case SKIPPED -> {}
+                case HEADER -> headerColumnCount = countColumns(row);
                 case TOTAL -> readTotal(row, rowNumber);
                 case DETAIL -> readDetail(row, rowNumber);
             }
@@ -202,8 +230,9 @@ final class CsvReader {
 
     /** 行の扱い。 */
     private enum RowKind {
-        /** 見出しと空行も含む */
+        /** 空行も含む */
         SKIPPED,
+        HEADER,
         TOTAL,
         /** 除外条件に一致する行も含む */
         DETAIL
@@ -223,7 +252,7 @@ final class CsvReader {
             return RowKind.SKIPPED;
         }
         if (source.hasHeaderRow() && rowNumber == source.skipHeadRows() + 1) {
-            return RowKind.SKIPPED;
+            return RowKind.HEADER;
         }
         if (source.hasTotalRow() && rowNumber == lastRow) {
             return RowKind.TOTAL;
@@ -231,10 +260,22 @@ final class CsvReader {
         return isBlank(row) ? RowKind.SKIPPED : RowKind.DETAIL;
     }
 
+    /** 値のある最後の列までの、列の数を数える。末尾の空の列は数えない。 */
+    private static int countColumns(List<String> row) {
+        int count = row.size();
+        while (count > 0 && InputText.trimToNull(row.get(count - 1)) == null) {
+            count--;
+        }
+        return count;
+    }
+
     // --- 1行を読み取る ---
 
     /** 合計の行から、CSVの合計を読み取る。合計は、明細の金額と同じ列にある決まりとする。 */
     private void readTotal(List<String> row, int rowNumber) {
+        if (addIfTooManyColumns(row, rowNumber)) {
+            return;
+        }
         List<ItemError> errors = new ArrayList<>();
         Long amount = readAmount(row, errors);
         if (addIfUnreadable(rowNumber, errors)) {
@@ -251,6 +292,9 @@ final class CsvReader {
             readExcluded(row, rowNumber);
             return;
         }
+        if (addIfTooManyColumns(row, rowNumber)) {
+            return;
+        }
         List<ItemError> errors = new ArrayList<>();
         LocalDate usedOn = readDate(row, errors);
         errors.addAll(shopNameErrors);
@@ -264,7 +308,7 @@ final class CsvReader {
     /** 除外する行を数える。金額は、合計の行がある場合だけ読み取る。検算に使わない金額が読めないだけで、取り込み全体が止まるのを避けるため。 */
     private void readExcluded(List<String> row, int rowNumber) {
         excludedCount++;
-        if (!source.hasTotalRow()) {
+        if (!source.hasTotalRow() || addIfTooManyColumns(row, rowNumber)) {
             return;
         }
         List<ItemError> errors = new ArrayList<>();
@@ -278,6 +322,22 @@ final class CsvReader {
     /** 店名に、除外条件のどれかが含まれるかを調べる。大文字と小文字、全角と半角は区別する。 */
     private boolean isExcluded(String shopName) {
         return shopName != null && keywords.stream().anyMatch(shopName::contains);
+    }
+
+    /**
+     * 見出しより列が多ければ、読み取れない行として加える。金額の「,」が引用符で囲まれていないCSVで、「1,000」を1円と読み取るのを防ぐため。
+     *
+     * <p>ほかの項目の値もずれているおそれがあるため、ほかの項目を読み取る前に調べ、この理由だけを示す。見出しがなければ、比べる相手がないため調べない。
+     *
+     * @return 列が多ければ true
+     */
+    private boolean addIfTooManyColumns(List<String> row, int rowNumber) {
+        if (!source.hasHeaderRow() || countColumns(row) <= headerColumnCount) {
+            return false;
+        }
+        ItemError error = new ItemError(Item.COLUMN, ItemErrorReason.TOO_MANY_COLUMNS);
+        unreadableRows.add(new UnreadableRow(rowNumber, List.of(error)));
+        return true;
     }
 
     /**
@@ -374,28 +434,26 @@ final class CsvReader {
         if (cell == null) {
             return null;
         }
-        String text = withoutAmountSymbols(cell);
-        if (text.isEmpty()) {
+        // マイナスの記号（U+2212）は、全角の英数字と記号に含まれないため、別に置き換える
+        String text = InputText.trimToNull(toHalfWidth(cell).replace('\u2212', '-'));
+        if (text == null || AMOUNT_SYMBOLS_ONLY.matcher(text).matches()) {
             errors.add(new ItemError(Item.AMOUNT, ItemErrorReason.AMOUNT_MISSING));
             return null;
         }
-        Matcher number = SIGNED_NUMBER.matcher(text);
-        if (!number.matches()) {
+        Matcher matcher = AMOUNT.matcher(text);
+        if (!matcher.matches()) {
             errors.add(new ItemError(Item.AMOUNT, ItemErrorReason.AMOUNT_UNREADABLE));
             return null;
         }
-        if (number.group(1).length() > AMOUNT_MAX_DIGITS) {
+        String digits = matcher.group("digits").replace(",", "");
+        if (digits.length() > AMOUNT_MAX_DIGITS) {
             errors.add(new ItemError(Item.AMOUNT, ItemErrorReason.AMOUNT_TOO_LARGE));
             return null;
         }
-        long amount = Long.parseLong(text);
-        return source.expenseSign() == ExpenseSign.MINUS ? -amount : amount;
-    }
-
-    /** 金額を半角にそろえ、空白と、桁区切りや円の記号を除く。マイナスの記号（U+2212）は、ハイフンに置き換える。 */
-    private static String withoutAmountSymbols(String cell) {
-        String text = InputText.removeSpaces(toHalfWidth(cell)).replace('\u2212', '-');
-        return AMOUNT_SYMBOLS.matcher(text).replaceAll("");
+        long amount = Long.parseLong(digits);
+        boolean isNegative = text.contains("-");
+        boolean isExpenseNegative = source.expenseSign() == ExpenseSign.MINUS;
+        return isNegative == isExpenseNegative ? amount : -amount;
     }
 
     /**

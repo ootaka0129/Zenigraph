@@ -224,6 +224,73 @@ class CsvReaderTest {
                         unreadable(4, Item.AMOUNT, ItemErrorReason.COLUMN_MISSING));
     }
 
+    // T-I25。3行目は、引用符で囲まれていない「1,000」。ほかの項目にも誤りがある
+    @Test
+    void 見出しより列が多い行は_その理由だけを誤りとする() {
+        CsvResult result =
+                CsvSetting.detailsOnly()
+                        .withHeaderRow()
+                        .withTotalRow()
+                        .keywords("チャージ")
+                        .read(
+                                "利用日,店名,金額",
+                                "2030/4/1,見本書店,1000",
+                                "4月2日,見本書店,約1,000",
+                                "2030/4/3,チャージ,5,000",
+                                "合計,,7,000");
+
+        assertThat(result.unreadableRows())
+                .containsExactly(tooManyColumns(3), tooManyColumns(4), tooManyColumns(5));
+    }
+
+    // T-I25
+    @Test
+    void はみ出した列が空なら_誤りにしない() {
+        CsvResult result =
+                CsvSetting.detailsOnly()
+                        .withHeaderRow()
+                        .withTotalRow()
+                        .read("利用日,店名,金額", "2030/4/1,見本書店,1000,, 　", "合計,,1000,");
+
+        assertThat(shopNames(result)).containsExactly("見本書店");
+    }
+
+    // T-I25。見出しの途中の空の列は数え、末尾の空の列は数えない
+    @Test
+    void 見出しの末尾の空の列を_列の数に含めない() {
+        CsvResult result =
+                CsvSetting.detailsOnly()
+                        .withHeaderRow()
+                        .read(
+                                "利用日,店名,金額,,備考, 　,",
+                                "2030/4/1,見本書店,1000,途中,備考",
+                                "2030/4/2,見本書店,1000,,,末尾");
+
+        assertThat(result.unreadableRows()).containsExactly(tooManyColumns(3));
+    }
+
+    // T-I25
+    @Test
+    void 見出しがなければ_列の数を調べない() {
+        CsvResult result =
+                CsvSetting.detailsOnly().skip(1, 0).read("利用日,店名,金額", "2030/4/1,見本書店,1000,余分");
+
+        assertThat(shopNames(result)).containsExactly("見本書店");
+    }
+
+    // T-I25
+    @Test
+    void 合計の行がなければ_除外する行の列の数を調べない() {
+        CsvResult result =
+                CsvSetting.detailsOnly()
+                        .withHeaderRow()
+                        .keywords("チャージ")
+                        .read("利用日,店名,金額", "2030/4/1,見本書店,1000", "2030/4/2,チャージ,5,000");
+
+        assertThat(shopNames(result)).containsExactly("見本書店");
+        assertThat(result.excludedCount()).isEqualTo(1);
+    }
+
     // T-I22。表示する行数の上限は、画面のテスト（ImportNewTest）で確かめる
     @Test
     void 読み取れない行が1行でもあれば_すべての誤りを返し_明細は返さない() {
@@ -249,6 +316,10 @@ class CsvReaderTest {
         assertThat(result.isReadable()).isFalse();
         assertThat(result.failure()).isEqualTo(new Failure(reason, rowNumber));
         assertThat(result.details()).isEmpty();
+    }
+
+    private static UnreadableRow tooManyColumns(int rowNumber) {
+        return unreadable(rowNumber, Item.COLUMN, ItemErrorReason.TOO_MANY_COLUMNS);
     }
 
     private static UnreadableRow unreadable(int rowNumber, Item item, ItemErrorReason reason) {
