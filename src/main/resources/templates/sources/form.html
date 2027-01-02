@@ -30,8 +30,11 @@
             </div>
             <p class="error" id="preview-error" role="alert" hidden
                 th:data-too-large="#{source.preview.tooLarge}"
+                th:data-unreadable="#{source.preview.unreadable}"
                 th:data-undecodable="#{source.preview.undecodable}"
-                th:data-broken-quote="#{source.preview.brokenQuote}"></p>
+                th:data-unsupported-charset="#{source.preview.unsupportedCharset}"
+                th:data-broken-quote="#{source.preview.brokenQuote}"
+                th:data-empty="#{source.preview.empty}"></p>
             <div id="preview" hidden>
                 <!--/* 中身は source-form.js が作る。data- は、そのときに使う文言 */-->
                 <div class="tablewrap">
@@ -100,7 +103,7 @@
                     <span th:text="#{source.closing.afterClosingDay}">締め、</span>
                     <select th:replace="~{fragments/source-fields :: closingSelect('paymentMonthOffset', ${#numbers.sequence(0, 12)}, 'source.closing.month')}"></select>
                     <span th:text="#{source.closing.afterMonth}">の</span>
-                    <select th:replace="~{fragments/source-fields :: closingSelect('paymentDay', ${#numbers.sequence(1, 31)}, 'source.closing.day')}"></select>
+                    <select th:replace="~{fragments/source-fields :: closingSelect('paymentDay', ${#numbers.sequence(1, 31)}, 'source.closing.paymentDay')}"></select>
                     <span th:text="#{source.closing.afterPaymentDay}">払い</span>
                 </div>
                 <th:block th:if="${invalidField}">

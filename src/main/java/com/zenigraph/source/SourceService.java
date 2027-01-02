@@ -4,6 +4,7 @@ import com.zenigraph.common.InputText;
 import com.zenigraph.common.NotFound;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Stream;
 import org.springframework.stereotype.Service;
@@ -31,12 +32,21 @@ public class SourceService {
     }
 
     /**
+     * 取り込み元を1件探す。見つからないことを、404ではなく入力の誤りとして扱う場合に使う。
+     *
+     * @return 存在しなければ空
+     */
+    public Optional<ImportSource> find(long id) {
+        return sourceMapper.findById(id);
+    }
+
+    /**
      * 取り込み元を1件返す。
      *
      * @throws ResponseStatusException 存在しないとき（404）
      */
     public ImportSource get(long id) {
-        return sourceMapper.findById(id).orElseThrow(NotFound::exception);
+        return find(id).orElseThrow(NotFound::exception);
     }
 
     /**

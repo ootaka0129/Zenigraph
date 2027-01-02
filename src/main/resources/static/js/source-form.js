@@ -57,13 +57,26 @@ async function loadFile() {
     if (!file || isTooLarge) {
         return;
     }
-    const bytes = await file.arrayBuffer();
-    // 読み込んでいる間に別のファイルが選ばれた場合は、古い中身を使わない
+    const bytes = await readBytes(file);
+    // 読み込んでいる間に別のファイルが選ばれた場合は、古い中身も、読み込めなかった理由も使わない
     if (file !== csvFile.files[0]) {
+        return;
+    }
+    if (bytes === null) {
+        showPreview(previewError.dataset.unreadable);
         return;
     }
     csvBytes = bytes;
     readCsv();
+}
+
+/** ファイルの中身を読み込む。選んだ後に移動や削除をした場合など、読み込めなければ null を返す。 */
+async function readBytes(file) {
+    try {
+        return await file.arrayBuffer();
+    } catch {
+        return null;
+    }
 }
 
 /** 選ばれている文字コードでCSVを読み取り、中身か、読み取れない理由を表示する。 */
@@ -72,6 +85,11 @@ function readCsv() {
         return;
     }
     csvRows = [];
+    // 変換の前に調べる。先に変換すると、UTF-16などのファイルで、どちらを選んでも「もう一方を選んでください」と案内することがある
+    if (hasZeroByte(csvBytes)) {
+        showPreview(previewError.dataset.unsupportedCharset);
+        return;
+    }
     const text = decode(csvBytes, selectedValue("charset"));
     if (text === null) {
         showPreview(previewError.dataset.undecodable);
@@ -83,7 +101,12 @@ function readCsv() {
         return;
     }
     csvRows = withoutTrailingBlankRows(rows);
-    showPreview();
+    showPreview(csvRows.length === 0 ? previewError.dataset.empty : "");
+}
+
+/** 値が0のバイトがあるかを調べる。UTF-8とShift_JISのCSVには現れず、UTF-16のCSVでは「,」や改行に必ず含まれる。 */
+function hasZeroByte(bytes) {
+    return new Uint8Array(bytes).includes(0);
 }
 
 /** バイト列を文字に変換する。先頭のBOM（文字コードを示す目印）は除かれる。変換できない文字があれば null を返す。 */

@@ -49,6 +49,7 @@ CSVの中身の表示だけは、サーバーではなくブラウザの中で�
 |---|---|
 | [SourceListTest.java](../../../../../test/java/com/zenigraph/source/SourceListTest.java) | 一覧の並び順と、締め日と支払日の表し方を確かめる |
 | [SourceFormTest.java](../../../../../test/java/com/zenigraph/source/SourceFormTest.java) | 登録と変更、項目ごとの誤り、除外条件と、取り込み済みの明細が変わらないことを確かめる |
+| [SourceServiceTest.java](../../../../../test/java/com/zenigraph/source/SourceServiceTest.java) | 取り込み元を1件探し、あるときとないときの結果を確かめる |
 | [SourceSaveFailureTest.java](../../../../../test/java/com/zenigraph/source/SourceSaveFailureTest.java) | 保存の途中で失敗したときに、一部だけが残らないことを確かめる |
 | [PaymentScheduleTest.java](../../../../../test/java/com/zenigraph/source/PaymentScheduleTest.java) | 支払月と支払日の計算を確かめる |
 | [SourceRequest.java](../../../../../test/java/com/zenigraph/source/SourceRequest.java) | テストではなく、上のテストが使う補助。誤りのない入力を用意し、確かめたい項目だけを変えて送る |
@@ -70,8 +71,8 @@ CSVの中身の表示だけは、サーバーではなくブラウザの中で�
 
 ### CSVの中身を表示する
 
-1. ファイルを選ぶと、`source-form.js` の `loadFile` が読み込む。1MBを超えるものは読み込まない
-2. `readCsv` が、選んだ文字コードで文字に変換し、行と列に分ける
+1. ファイルを選ぶと、`source-form.js` の `loadFile` が読み込む。1MBを超えるものは読み込まない。読み込めなければ、選び直すように知らせる
+2. `readCsv` が、選んだ文字コードで文字に変換し、行と列に分ける。読み取れないときや、中身がないときは、表の代わりに理由を表示する
 3. `showPreview` が、読み飛ばす、見出し、明細、合計のどれになるかを行ごとに付けて、先頭の10行と末尾の5行を表示する
 4. 設定を変えるたびに、表示し直す
 
