@@ -4,6 +4,7 @@ import com.zenigraph.common.PageUrl;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -14,27 +15,23 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.InitBinder;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 /** 取り込み元の一覧、登録、編集の画面。表示する画面と、保存した後の移動先を決める。 */
 @Controller
+@RequestMapping(SourceController.LIST_URL)
+@RequiredArgsConstructor
 public class SourceController {
 
     /** 一覧のURL。登録の送り先も同じ */
-    private static final String LIST_URL = "/sources";
-
-    /** 1件の取り込み元のURL */
-    private static final String SOURCE_URL = LIST_URL + PageUrl.ID;
+    static final String LIST_URL = "/sources";
 
     /** 除外条件が送られてくる項目の名前。1件ごとに、同じ名前で送られる */
     private static final String KEYWORD_PARAMETER = "keyword";
 
     private final SourceService sourceService;
-
-    public SourceController(SourceService sourceService) {
-        this.sourceService = sourceService;
-    }
 
     /** 「締め日がない」では、送られた締め日と支払日を受け取らない。変換できない値や範囲の外の値でも誤りにしないよう、変換の前に除く。 */
     @InitBinder("sourceForm")
@@ -45,14 +42,14 @@ public class SourceController {
     }
 
     /** 登録済みの取り込み元の一覧を表示する。 */
-    @GetMapping(LIST_URL)
+    @GetMapping
     public String list(Model model) {
         model.addAttribute("sources", sourceService.findAll());
         return "sources/list";
     }
 
     /** 新しい取り込み元を登録する画面を表示する。 */
-    @GetMapping(LIST_URL + "/new")
+    @GetMapping("/new")
     public String newSource(Model model) {
         model.addAttribute(SourceForm.forNewSource());
         return showNewForm(model);
@@ -64,7 +61,7 @@ public class SourceController {
      * @param parameters 送られたすべての値。除外条件は、ここから取り出す。{@link SourceForm}
      *     への自動の変換では、1件だけの「a,b」が「a」と「b」に分かれ、関係のない明細まで取り込まれなくなるため
      */
-    @PostMapping(LIST_URL)
+    @PostMapping
     public String create(
             @Valid SourceForm form,
             BindingResult result,
@@ -80,7 +77,7 @@ public class SourceController {
     }
 
     /** 編集の画面を表示する。取り込み元がなければ404にする。 */
-    @GetMapping(SOURCE_URL + "/edit")
+    @GetMapping(PageUrl.ID + "/edit")
     public String edit(@PathVariable long id, Model model) {
         ImportSource source = sourceService.get(id);
         model.addAttribute(SourceForm.from(source, sourceService.findKeywords(id)));
@@ -94,7 +91,7 @@ public class SourceController {
      *
      * @param parameters 送られたすべての値。使う理由は {@link #create} と同じ
      */
-    @PostMapping(SOURCE_URL)
+    @PostMapping(PageUrl.ID)
     public String update(
             @PathVariable long id,
             @Valid SourceForm form,

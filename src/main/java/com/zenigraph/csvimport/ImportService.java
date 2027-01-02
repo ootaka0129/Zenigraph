@@ -16,23 +16,18 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.Errors;
 
 /** CSVの取り込みの確認。読み取った明細へのカテゴリの割り当てと、登録済みの明細との重なりを調べる。 */
 @Service
+@RequiredArgsConstructor
 public class ImportService {
 
     private final SourceService sourceService;
     private final CategoryService categoryService;
     private final EntryMapper entryMapper;
-
-    public ImportService(
-            SourceService sourceService, CategoryService categoryService, EntryMapper entryMapper) {
-        this.sourceService = sourceService;
-        this.categoryService = categoryService;
-        this.entryMapper = entryMapper;
-    }
 
     /**
      * 取り込み元の一覧を、登録した順に返す。締め日がなく、まだ取り込めないものも含む。

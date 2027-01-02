@@ -2,19 +2,17 @@ package com.zenigraph.entry;
 
 import com.zenigraph.category.EntryType;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /** 店名の候補をJSONで返す。手入力の画面で使う。 */
 @RestController
+@RequiredArgsConstructor
 public class ShopController {
 
     private final EntryService entryService;
-
-    public ShopController(EntryService entryService) {
-        this.entryService = entryService;
-    }
 
     /**
      * 登録済みの明細の店名を、最後に使った日の新しい順に返す。

@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Stream;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.Errors;
@@ -14,13 +15,10 @@ import org.springframework.web.server.ResponseStatusException;
 
 /** 取り込み元の検索、入力の確認、登録、変更。除外条件は、いつも取り込み元と一緒に保存する。 */
 @Service
+@RequiredArgsConstructor
 public class SourceService {
 
     private final SourceMapper sourceMapper;
-
-    public SourceService(SourceMapper sourceMapper) {
-        this.sourceMapper = sourceMapper;
-    }
 
     /**
      * すべての取り込み元を、登録した順に返す。

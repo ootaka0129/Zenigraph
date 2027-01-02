@@ -9,6 +9,7 @@ import java.time.YearMonth;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Predicate;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.Errors;
@@ -20,15 +21,11 @@ import org.springframework.web.server.ResponseStatusException;
  * <p>対象の明細がないときは、404にする例外を投げる。削除済みの明細や、手入力とCSVの種類が違う明細も、その操作の対象にできないため、ないものとして同じ扱いにする。
  */
 @Service
+@RequiredArgsConstructor
 public class EntryService {
 
     private final EntryMapper entryMapper;
     private final CategoryService categoryService;
-
-    public EntryService(EntryMapper entryMapper, CategoryService categoryService) {
-        this.entryMapper = entryMapper;
-        this.categoryService = categoryService;
-    }
 
     /**
      * 1か月分の明細を、利用日の新しい順に返す。

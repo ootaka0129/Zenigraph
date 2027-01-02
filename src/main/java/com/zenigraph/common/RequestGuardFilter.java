@@ -6,6 +6,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.Set;
+import lombok.RequiredArgsConstructor;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
@@ -19,6 +20,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
  */
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE)
+@RequiredArgsConstructor
 public class RequestGuardFilter extends OncePerRequestFilter {
 
     /** 受け付けるホスト名。別のサイトの名前を自分のPCに向けて、家計の内容を読み取る攻撃を防ぐため、ほかの名前は拒否する */
@@ -28,10 +30,6 @@ public class RequestGuardFilter extends OncePerRequestFilter {
     private static final Set<String> ALLOWED_FETCH_SITES = Set.of("same-origin", "none");
 
     private final ErrorReporter errorReporter;
-
-    public RequestGuardFilter(ErrorReporter errorReporter) {
-        this.errorReporter = errorReporter;
-    }
 
     /** 応答ヘッダーを付け、受け付けてよい要求だけを先へ進める。拒否する要求は403にする。 */
     @Override

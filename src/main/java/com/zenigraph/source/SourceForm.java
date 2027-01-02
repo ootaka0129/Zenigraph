@@ -8,6 +8,8 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.util.List;
 import java.util.Objects;
+import lombok.Getter;
+import lombok.Setter;
 
 /**
  * 取り込み元の設定の入力内容。
@@ -15,6 +17,8 @@ import java.util.Objects;
  * <p>項目に初期値を持たせず、有無の項目も {@code boolean} ではなく {@code Boolean} とする。値が送られなかったときに、誤りにならず {@code false}
  * などで保存されるのを防ぐため。新しい登録の画面の初期値は、{@link #forNewSource} で入れる。
  */
+@Getter
+@Setter
 public class SourceForm {
 
     /** 名前の文字数の上限。画面の {@code maxlength} とメッセージの文字数も、同じ値にする */
@@ -88,6 +92,7 @@ public class SourceForm {
     @Max(value = LAST_DAY, message = "{source.closing.required}")
     private Integer paymentDay;
 
+    /** 除外条件。入力した順に並べ、なければ空の一覧とする */
     private List<String> keywords = List.of();
 
     /** 新しい登録の画面の、初めの状態を作る。締め日と支払日は、打ち間違いに気づけるよう、初期値を入れずに選んでもらう。 */
@@ -131,93 +136,9 @@ public class SourceForm {
         }
     }
 
-    public String getName() {
-        return name;
-    }
-
     /** 前後の空白を除いて保持する。空なら null とする。文字数と重複の確認を、保存する形で行うため、受け取った時点で除く。 */
     public void setName(String name) {
         this.name = InputText.trimToNull(name);
-    }
-
-    public String getCharset() {
-        return charset;
-    }
-
-    public void setCharset(String charset) {
-        this.charset = charset;
-    }
-
-    public Integer getSkipHeadRows() {
-        return skipHeadRows;
-    }
-
-    public void setSkipHeadRows(Integer skipHeadRows) {
-        this.skipHeadRows = skipHeadRows;
-    }
-
-    public Boolean getHasHeaderRow() {
-        return hasHeaderRow;
-    }
-
-    public void setHasHeaderRow(Boolean hasHeaderRow) {
-        this.hasHeaderRow = hasHeaderRow;
-    }
-
-    public Integer getSkipTailRows() {
-        return skipTailRows;
-    }
-
-    public void setSkipTailRows(Integer skipTailRows) {
-        this.skipTailRows = skipTailRows;
-    }
-
-    public Boolean getHasTotalRow() {
-        return hasTotalRow;
-    }
-
-    public void setHasTotalRow(Boolean hasTotalRow) {
-        this.hasTotalRow = hasTotalRow;
-    }
-
-    public Integer getDateColumn() {
-        return dateColumn;
-    }
-
-    public void setDateColumn(Integer dateColumn) {
-        this.dateColumn = dateColumn;
-    }
-
-    public Integer getAmountColumn() {
-        return amountColumn;
-    }
-
-    public void setAmountColumn(Integer amountColumn) {
-        this.amountColumn = amountColumn;
-    }
-
-    public Integer getShopColumn() {
-        return shopColumn;
-    }
-
-    public void setShopColumn(Integer shopColumn) {
-        this.shopColumn = shopColumn;
-    }
-
-    public ExpenseSign getExpenseSign() {
-        return expenseSign;
-    }
-
-    public void setExpenseSign(ExpenseSign expenseSign) {
-        this.expenseSign = expenseSign;
-    }
-
-    public Boolean getHasClosingDay() {
-        return hasClosingDay;
-    }
-
-    public void setHasClosingDay(Boolean hasClosingDay) {
-        this.hasClosingDay = hasClosingDay;
     }
 
     /** 締め日を返す。画面の切り替えで残った値を保存しないよう、「締め日がない」なら必ず null を返す。 */
@@ -225,17 +146,9 @@ public class SourceForm {
         return nullIfNoClosingDay(closingDay);
     }
 
-    public void setClosingDay(Integer closingDay) {
-        this.closingDay = closingDay;
-    }
-
     /** 支払月の差を返す。「締め日がない」なら、締め日と同じ理由で必ず null を返す。 */
     public Integer getPaymentMonthOffset() {
         return nullIfNoClosingDay(paymentMonthOffset);
-    }
-
-    public void setPaymentMonthOffset(Integer paymentMonthOffset) {
-        this.paymentMonthOffset = paymentMonthOffset;
     }
 
     /** 支払日を返す。「締め日がない」なら、締め日と同じ理由で必ず null を返す。 */
@@ -243,18 +156,9 @@ public class SourceForm {
         return nullIfNoClosingDay(paymentDay);
     }
 
-    public void setPaymentDay(Integer paymentDay) {
-        this.paymentDay = paymentDay;
-    }
-
     /** 「締め日がない」を選んでいれば null を、それ以外は値をそのまま返す。 */
     private Integer nullIfNoClosingDay(Integer value) {
         return Boolean.FALSE.equals(hasClosingDay) ? null : value;
-    }
-
-    /** 除外条件を、入力した順に返す。なければ空の一覧を返す。 */
-    public List<String> getKeywords() {
-        return keywords;
     }
 
     /**

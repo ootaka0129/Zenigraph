@@ -63,6 +63,27 @@ flowchart LR
 - ほかのパッケージの処理は、ServiceかMapperを通して使う。Controllerは使わない
 - SQLの値は必ず `#{}` で渡す。文字列をそのまま埋め込む `${}` は使わない。利用者の入力がSQLとして実行されるのを防ぐため
 
+### Javaの書き方
+
+同じことは、プロジェクトのすべてのコードで同じ書き方にする。書き方が混ざると、違いに意味があるのか迷うため。
+
+| 対象 | 書き方 | 理由 |
+|---|---|---|
+| 使う部品（ServiceやMapperなど）の受け取り | 項目を `private final` にし、クラスに `@RequiredArgsConstructor` を付ける | 受け取って入れるだけのコンストラクターを書かずに済む。`@AllArgsConstructor` は、受け取る必要のない項目まで含めるため使わない |
+| 入力の `〜Form` | クラスに `@Getter` と `@Setter` を付ける。値を整える、条件で値を変えるなどの処理があるものだけ、手で書く | 手で書いてあるものが、特別な処理だと分かる |
+| 変わらない内容 | `record`。Lombokは付けない | Javaの機能だけで足りる |
+| ControllerのURL | 共通の部分をクラスの `@RequestMapping` に、続きを `@GetMapping` と `@PostMapping` に書く。移動先などでも使うURLは、定数にして両方で使う | 共通の部分を1か所に書ける |
+| 2つ以上のSQLで更新する処理 | Serviceのメソッドに `@Transactional`（3章） | 途中で失敗したときに、一部だけが残らない |
+| テストのクラス（`〜Test`）での部品の受け取り | 項目に `@Autowired` | SpringではなくJUnitが作るため。Springが作るテスト用の部品は、ほかの部品と同じ書き方にする |
+
+- **使ってよいLombokの機能**: `@RequiredArgsConstructor`（公開の範囲を決める `AccessLevel` を含む）と、クラスに付ける `@Getter`、`@Setter` だけとする。ほかを使うと、自動テスト（T-C37）が失敗する。使わないものを並べるだけでは、並べ忘れたものが混ざるため
+- 特に `@Data`、`@ToString`、`@Value`、`@Builder` は、すべての項目を文字にする処理を作るため、店名や金額がログに出るおそれがある。`@AllArgsConstructor` と `@SneakyThrows` も合わせて、`lombok.config` でビルドの始めに止める
+- `record` も、そのままログに渡すとすべての項目が出る。ログには渡さず、`id` と件数だけを書く（6章）
+- URLが1つだけか、共通の部分がないControllerには、クラスの `@RequestMapping` を付けず、メソッドにURLをすべて書く
+- エラー画面（`ErrorPageController`）だけは、どのHTTPメソッドでも表示するため、メソッドに `@RequestMapping` を付ける
+- 受け取った値から別の値を作るなど、入れるだけでない処理があるコンストラクターは、手で書く
+- 部品を作らせないための空の `private` のコンストラクターは、そのまま手で書く
+
 ### SQLの書き方
 
 設計書とMapperのXMLの両方で、次の形にそろえる。

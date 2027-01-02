@@ -7,6 +7,7 @@ import jakarta.validation.Valid;
 import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BeanPropertyBindingResult;
@@ -15,19 +16,25 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 /** CSVを選ぶ画面と、取り込む内容の確認画面。確認中の内容をセッションに出し入れし、表示する画面と移動先を決める。 */
 @Controller
+@RequestMapping(ImportController.BASE_URL)
+@RequiredArgsConstructor
 public class ImportController {
 
-    /** CSVを選ぶ画面のURL */
-    private static final String NEW_URL = "/imports/new";
+    /** 取り込みのURLに共通の部分 */
+    static final String BASE_URL = "/imports";
 
-    /** 確認画面のURL。CSVの送り先も同じ */
-    private static final String CONFIRM_URL = "/imports/confirm";
+    /** CSVを選ぶ画面のURLの続き */
+    private static final String NEW_PATH = "/new";
+
+    /** 確認画面のURLの続き。CSVの送り先も同じ */
+    private static final String CONFIRM_PATH = "/confirm";
 
     /** 確認中の内容（{@link ImportReview}）を、セッションに置くときの名前 */
     private static final String REVIEW_ATTRIBUTE = "importReview";
@@ -36,10 +43,6 @@ public class ImportController {
     private static final int SHOWN_UNREADABLE_ROWS = 20;
 
     private final ImportService importService;
-
-    public ImportController(ImportService importService) {
-        this.importService = importService;
-    }
 
     /**
      * 空の入力内容を、画面の処理より先に用意する。
@@ -53,7 +56,7 @@ public class ImportController {
     }
 
     /** 取り込み元とCSVを選ぶ画面を表示する。 */
-    @GetMapping(NEW_URL)
+    @GetMapping(NEW_PATH)
     public String newImport(Model model) {
         return showNewForm(model);
     }
@@ -63,7 +66,7 @@ public class ImportController {
      *
      * <p>取り込めなかったときは、確認中だった前の内容をセッションに残す。
      */
-    @PostMapping(CONFIRM_URL)
+    @PostMapping(CONFIRM_PATH)
     public String read(
             @Valid UploadForm form, BindingResult result, HttpSession session, Model model)
             throws IOException {
@@ -77,7 +80,7 @@ public class ImportController {
         }
         ImportReview review = importService.createReview(source.get(), csv);
         session.setAttribute(REVIEW_ATTRIBUTE, review);
-        return "redirect:" + CONFIRM_URL + "?token=" + review.token();
+        return "redirect:" + BASE_URL + CONFIRM_PATH + "?token=" + review.token();
     }
 
     /**
@@ -98,7 +101,7 @@ public class ImportController {
      *
      * @param token 確認番号。送られなければ null とし、違うものとして扱う
      */
-    @GetMapping(CONFIRM_URL)
+    @GetMapping(CONFIRM_PATH)
     public String confirm(
             @RequestParam(required = false) String token,
             HttpSession session,
@@ -107,7 +110,7 @@ public class ImportController {
         Optional<ImportReview> found = findReview(session, token);
         if (found.isEmpty()) {
             redirectAttributes.addFlashAttribute("reviewNotFound", true);
-            return "redirect:" + NEW_URL;
+            return "redirect:" + BASE_URL + NEW_PATH;
         }
         ImportReview review = found.get();
         model.addAttribute("review", review);
@@ -118,12 +121,12 @@ public class ImportController {
     }
 
     /** 確認中の内容を破棄し、選ぶ画面に移動する。確認番号が違えば、別のタブで確認中の内容のため、破棄しない。 */
-    @PostMapping(CONFIRM_URL + "/discard")
+    @PostMapping(CONFIRM_PATH + "/discard")
     public String discard(@RequestParam(required = false) String token, HttpSession session) {
         if (findReview(session, token).isPresent()) {
             session.removeAttribute(REVIEW_ATTRIBUTE);
         }
-        return "redirect:" + NEW_URL;
+        return "redirect:" + BASE_URL + NEW_PATH;
     }
 
     /**
