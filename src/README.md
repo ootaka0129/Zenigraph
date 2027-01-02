@@ -44,7 +44,7 @@ src/
 - 画面の文言は、JavaやHTMLに直接書かず、`messages.properties` にまとめます。
 - ビルドの設定（`pom.xml`）はプロジェクトの直下、データベースの設定は [docker/](../docker/README.md) にあります。
 - コンストラクターと、値を返すだけ、入れるだけのgetterとsetterは、コードに書かず、Lombokがビルドのときに作ります。クラスに付けた `@RequiredArgsConstructor`、`@Getter`、`@Setter` が目印です。手で書いてあるものには、特別な処理があります。
-- 使わないと決めたLombokの機能を使うと、ビルドが失敗します。設定は、プロジェクトの直下の [lombok.config](../lombok.config) にあります。書き方の決まりは、[共通の決まり](../doc/03_detailed_design/01_common.md)の2章にあります。
+- 使ってよいと決めたもののほかのLombokの機能を使うと、ビルドかテストが失敗します。設定は、プロジェクトの直下の [lombok.config](../lombok.config) にあります。書き方の決まりは、[共通の決まり](../doc/03_detailed_design/01_common.md)の2章にあります。
 
 ## 必要なもの
 

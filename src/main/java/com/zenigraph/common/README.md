@@ -84,6 +84,7 @@ JavaScriptは、HTMLの中には書かず、画面ごとのファイルに分け
 | [ErrorReporterTest.java](../../../../../test/java/com/zenigraph/common/ErrorReporterTest.java) | 状態コードの決め方と、ログに残す内容を確かめる |
 | [InputTextTest.java](../../../../../test/java/com/zenigraph/common/InputTextTest.java) | 空白の除き方と、長い数字の見つけ方を確かめる |
 | [ClockConfigTest.java](../../../../../test/java/com/zenigraph/common/ClockConfigTest.java) | 時計が日本時間であることを確かめる |
+| [LombokUsageTest.java](../../../../../test/java/com/zenigraph/common/LombokUsageTest.java) | 使ってよいと決めたLombokの機能だけを使っていることを確かめる |
 | [PackageDependencyTest.java](../../../../../test/java/com/zenigraph/common/PackageDependencyTest.java) | 機能のフォルダどうしを、設計で決めた向きだけに使っていることを確かめる |
 | [FailingController.java](../../../../../test/java/com/zenigraph/common/FailingController.java) | テストではなく、わざとエラーを起こす補助。上のサーバーのテストで使う |
 | [broken.html](../../../../../test/resources/templates/test/broken.html) | テスト専用の画面。作る途中で必ず失敗する |

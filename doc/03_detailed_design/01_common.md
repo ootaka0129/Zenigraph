@@ -74,9 +74,11 @@ flowchart LR
 | 変わらない内容 | `record`。Lombokは付けない | Javaの機能だけで足りる |
 | ControllerのURL | 共通の部分をクラスの `@RequestMapping` に、続きを `@GetMapping` と `@PostMapping` に書く。移動先などでも使うURLは、定数にして両方で使う | 共通の部分を1か所に書ける |
 | 2つ以上のSQLで更新する処理 | Serviceのメソッドに `@Transactional`（3章） | 途中で失敗したときに、一部だけが残らない |
-| テストで使う部品の受け取り | 項目に `@Autowired` | テストのクラスはJUnitが作るため |
+| テストのクラス（`〜Test`）での部品の受け取り | 項目に `@Autowired` | SpringではなくJUnitが作るため。Springが作るテスト用の部品は、ほかの部品と同じ書き方にする |
 
-- **使わないもの**: `@Data`、`@ToString`、`@Value`、`@AllArgsConstructor`、`@SneakyThrows`。`@Data`、`@ToString`、`@Value` は、すべての項目を文字にする処理を作るため、店名や金額がログに出るおそれがある。使うとビルドが失敗するように、`lombok.config` で設定する
+- **使ってよいLombokの機能**: `@RequiredArgsConstructor`（公開の範囲を決める `AccessLevel` を含む）と、クラスに付ける `@Getter`、`@Setter` だけとする。ほかを使うと、自動テスト（T-C37）が失敗する。使わないものを並べるだけでは、並べ忘れたものが混ざるため
+- 特に `@Data`、`@ToString`、`@Value`、`@Builder` は、すべての項目を文字にする処理を作るため、店名や金額がログに出るおそれがある。`@AllArgsConstructor` と `@SneakyThrows` も合わせて、`lombok.config` でビルドの始めに止める
+- `record` も、そのままログに渡すとすべての項目が出る。ログには渡さず、`id` と件数だけを書く（6章）
 - URLが1つだけか、共通の部分がないControllerには、クラスの `@RequestMapping` を付けず、メソッドにURLをすべて書く
 - エラー画面（`ErrorPageController`）だけは、どのHTTPメソッドでも表示するため、メソッドに `@RequestMapping` を付ける
 - 受け取った値から別の値を作るなど、入れるだけでない処理があるコンストラクターは、手で書く
