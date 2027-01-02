@@ -130,6 +130,22 @@
         )
     </insert>
 
+    <insert id="insertImported">
+        INSERT INTO entries (
+            entry_type,
+            used_on,
+            paid_on,
+            amount,
+            shop_name,
+            category_id,
+            import_id
+        )
+        VALUES
+        <foreach collection="expenses" item="expense" separator=",">
+            ('EXPENSE', #{expense.usedOn}, #{paidOn}, #{expense.amount}, #{expense.shopName,jdbcType=VARCHAR}, #{expense.categoryId}, #{importId})
+        </foreach>
+    </insert>
+
     <update id="updateManual">
         UPDATE entries
         SET

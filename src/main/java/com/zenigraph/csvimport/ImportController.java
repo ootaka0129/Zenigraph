@@ -1,15 +1,23 @@
 package com.zenigraph.csvimport;
 
+import com.zenigraph.common.Months;
+import com.zenigraph.common.PageUrl;
 import com.zenigraph.csvimport.CsvResult.UnreadableRow;
+import com.zenigraph.entry.Basis;
 import com.zenigraph.source.ImportSource;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import java.io.IOException;
+import java.time.YearMonth;
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalInt;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.util.MultiValueMap;
 import org.springframework.validation.BeanPropertyBindingResult;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -19,9 +27,10 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-/** CSVを選ぶ画面と、取り込む内容の確認画面。確認中の内容をセッションに出し入れし、表示する画面と移動先を決める。 */
+/** CSVを選ぶ画面と、取り込む内容の確認画面、登録。確認中の内容をセッションに出し入れし、表示する画面と移動先を決める。 */
 @Controller
 @RequestMapping(ImportController.BASE_URL)
 @RequiredArgsConstructor
@@ -96,37 +105,129 @@ public class ImportController {
         return showNewForm(model);
     }
 
-    /**
-     * 確認画面を表示する。確認番号がセッションの内容と違えば、選ぶ画面に移動して案内する。
-     *
-     * @param token 確認番号。送られなければ null とし、違うものとして扱う
-     */
+    /** 確認画面を、支払月の初期値を入れた状態で表示する。確認番号がセッションの内容と違えば、選ぶ画面に移動して案内する。 */
     @GetMapping(CONFIRM_PATH)
     public String confirm(
-            @RequestParam(required = false) String token,
+            ImportForm form,
+            BindingResult result,
             HttpSession session,
             Model model,
             RedirectAttributes redirectAttributes) {
-        Optional<ImportReview> found = findReview(session, token);
+        Optional<ImportReview> found = findReview(session, form.getToken());
         if (found.isEmpty()) {
-            redirectAttributes.addFlashAttribute("reviewNotFound", true);
-            return "redirect:" + BASE_URL + NEW_PATH;
+            return redirectToNewForm(redirectAttributes);
         }
         ImportReview review = found.get();
-        model.addAttribute("review", review);
-        model.addAttribute("paymentMonth", review.initialPaymentMonth());
-        model.addAttribute("overlaps", importService.findOverlaps(review));
-        model.addAttribute("sameImportedCount", importService.countSameImported(review));
-        return "imports/confirm";
+        form.setPaymentMonth(review.initialPaymentMonth());
+        importService.validatePaymentMonth(form, review, result);
+        return showConfirm(review, importService.createInitialPlan(review), model);
+    }
+
+    /**
+     * 確認した内容を登録し、登録した明細の一覧に移動する。誤りか、手入力の明細との重なりの変化があれば、登録せずに、選んだ内容を残して確認画面を表示し直す。
+     *
+     * <p>同じ内容が続けて届いても1回だけ登録するよう、確認番号を調べてから内容を破棄するまでを、1件ずつ処理する。{@code synchronized}
+     * は、トランザクションの外側になるここに付ける。内側では、登録が確定する前に次の要求が進んでしまうため。
+     *
+     * @param parameters 送られたすべての値。同じ名前の項目は、ここから取り出す。{@link ImportForm}
+     *     への自動の変換では、1件だけの「a,b」が「a」と「b」に分かれ、正しくない形式に気づけないため
+     */
+    @PostMapping
+    public synchronized String register(
+            ImportForm form,
+            BindingResult result,
+            @RequestParam MultiValueMap<String, String> parameters,
+            HttpSession session,
+            Model model,
+            RedirectAttributes redirectAttributes) {
+        Optional<ImportReview> found = findReview(session, form.getToken());
+        if (found.isEmpty()) {
+            return redirectToNewForm(redirectAttributes);
+        }
+        ImportReview review = found.get();
+        form.setCategoryChanges(parameters.getOrDefault("category", List.of()));
+        form.setShownOverlaps(parameters.getOrDefault("overlap", List.of()));
+        form.setIncludedRows(parameters.getOrDefault("include", List.of()));
+        ImportSelection selection = parseSelection(form, review);
+
+        importService.validate(form, review, selection, result);
+        OptionalInt registeredCount = registerIfValid(form, review, selection, result);
+        if (registeredCount.isEmpty()) {
+            return showConfirm(review, importService.createPlan(review, selection), model);
+        }
+        discardReview(session, review.token());
+        return PageUrl.redirectWithMessage(
+                registeredUrl(form.getPaymentMonth()),
+                "import.message.registered",
+                registeredCount.getAsInt(),
+                redirectAttributes);
     }
 
     /** 確認中の内容を破棄し、選ぶ画面に移動する。確認番号が違えば、別のタブで確認中の内容のため、破棄しない。 */
     @PostMapping(CONFIRM_PATH + "/discard")
     public String discard(@RequestParam(required = false) String token, HttpSession session) {
+        discardReview(session, token);
+        return "redirect:" + BASE_URL + NEW_PATH;
+    }
+
+    /**
+     * 確認番号が同じときだけ、確認中の内容をセッションから破棄する。
+     *
+     * <p>登録している間に、別のタブで新しいCSVを読み取ると、内容が入れ替わっているため、登録の後でも確かめる。
+     */
+    private static void discardReview(HttpSession session, String token) {
         if (findReview(session, token).isPresent()) {
             session.removeAttribute(REVIEW_ATTRIBUTE);
         }
+    }
+
+    /** 確認中の内容が見つからないことを案内するために、選ぶ画面に移動する。 */
+    private static String redirectToNewForm(RedirectAttributes redirectAttributes) {
+        redirectAttributes.addFlashAttribute("reviewNotFound", true);
         return "redirect:" + BASE_URL + NEW_PATH;
+    }
+
+    /**
+     * 登録した後の移動先。
+     *
+     * <p>今だけの扱い。取り込みの履歴の画面ができたら、履歴（{@link
+     * #BASE_URL}）に変える。それまでは、登録した明細を確かめられるよう、明細の一覧を表示する。明細の支払日はすべて支払月の中にあるため、支払いベースでその月を開けば、必ず表示される。
+     */
+    private static String registeredUrl(YearMonth paymentMonth) {
+        return "/entries?month=" + paymentMonth + "&basis=" + Basis.PAID;
+    }
+
+    /**
+     * 確認画面から送られた選択を読み取る。
+     *
+     * @throws ResponseStatusException 画面の操作では送られない値があるとき（400）
+     */
+    private ImportSelection parseSelection(ImportForm form, ImportReview review) {
+        try {
+            return importService.parseSelection(form, review);
+        } catch (IllegalArgumentException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, null, e);
+        }
+    }
+
+    /**
+     * 誤りがなければ登録する。
+     *
+     * <p>アプリを2つ起動した場合などは、確認と登録の間に同じ月が登録され、一意制約の違反になる。その場合も、確認で見つけたときと同じ誤りにする。
+     *
+     * @return 登録した明細の件数。登録しなかったときは空
+     */
+    private OptionalInt registerIfValid(
+            ImportForm form, ImportReview review, ImportSelection selection, BindingResult result) {
+        if (result.hasErrors()) {
+            return OptionalInt.empty();
+        }
+        try {
+            return importService.register(review, selection, form.getPaymentMonth());
+        } catch (DuplicateKeyException e) {
+            importService.rejectImportedMonth(form, result);
+            return OptionalInt.empty();
+        }
     }
 
     /**
@@ -137,6 +238,19 @@ public class ImportController {
     private static Optional<ImportReview> findReview(HttpSession session, String token) {
         ImportReview review = (ImportReview) session.getAttribute(REVIEW_ATTRIBUTE);
         return Optional.ofNullable(review).filter(found -> found.token().equals(token));
+    }
+
+    /** 確認画面を表示する。 */
+    private String showConfirm(ImportReview review, ImportPlan plan, Model model) {
+        model.addAttribute("review", review);
+        model.addAttribute("plan", plan);
+        model.addAttribute("minMonth", Months.MIN);
+        model.addAttribute("maxMonth", Months.MAX);
+        model.addAttribute("importedMonths", importService.findImportedMonths(review.source()));
+        model.addAttribute("sameImportedCount", importService.countSameImported(review));
+        model.addAttribute("categories", importService.findCategories());
+        model.addAttribute("uncategorized", importService.getUncategorized());
+        return "imports/confirm";
     }
 
     /** CSVを読み取れない理由を付けて、選ぶ画面を表示し直す。 */

@@ -43,8 +43,16 @@ public record CsvResult(
      *
      * @param amount 金額（円）。支出をプラス、返金などをマイナスにそろえた値
      * @param shopName 店名。空なら null
+     * @param isAmountMaybeSplit 金額が「,」で2つの列に分かれ、一部だけを読み取ったおそれがあるか。CSVの値を残さないよう、次の列の値は持たない
      */
-    public record Detail(LocalDate usedOn, int amount, String shopName) {}
+    public record Detail(
+            LocalDate usedOn, int amount, String shopName, boolean isAmountMaybeSplit) {
+
+        /** 金額が分かれているおそれの印を外した明細を返す。 */
+        Detail withUnsplitAmount() {
+            return new Detail(usedOn, amount, shopName, false);
+        }
+    }
 
     /**
      * CSV全体を取り込めない理由。

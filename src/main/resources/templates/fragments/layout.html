@@ -31,7 +31,7 @@
 <!--/* 下の4つは各画面から呼び出す部品で、この枠の一部としては表示しない */-->
 <th:block th:if="${false}">
     <!--/* 完了のメッセージ。移動した後に1回だけ表示する */-->
-    <p class="ok" role="status" th:fragment="message" th:if="${messageKey}" th:text="#{${messageKey}}"></p>
+    <p class="ok" role="status" th:fragment="message" th:if="${messageKey}" th:text="#{${messageKey}(${messageCount})}"></p>
 
     <!--/* 入力の誤り。1項目に表示する理由は1つとする */-->
     <span class="error fielderror" th:fragment="fieldError(field)" th:if="${#fields.hasErrors(field)}"

@@ -342,6 +342,23 @@ td.nw {
     font-weight: 700;
 }
 
+.tag.caution {
+    border: 1px solid rgba(251, 191, 36, .5);
+    background: rgba(251, 191, 36, .1);
+    color: var(--warn);
+    font: inherit;
+    font-size: .88rem;
+}
+
+button.tag {
+    cursor: pointer;
+}
+
+/* カテゴリを変えた明細 */
+tr.changed td {
+    background: var(--soft);
+}
+
 tr.overlap td {
     background: rgba(251, 191, 36, .1);
 }
@@ -647,6 +664,7 @@ dialog::backdrop {
 }
 
 .row select,
+.row input.t,
 .inline select,
 .inline input.t {
     width: auto;
@@ -659,6 +677,33 @@ input.short {
 /* 列の多い表だけを横に動かし、画面がはみ出すのを防ぐ */
 .tablewrap {
     overflow-x: auto;
+}
+
+td select {
+    padding: 4px 6px;
+    min-width: 130px;
+}
+
+/* 画面の下に固定する、登録のボタンなどの帯 */
+.actionbar {
+    position: sticky;
+    bottom: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 20px;
+    padding: 12px 20px;
+    border: 1px solid var(--line);
+    border-radius: 16px 16px 0 0;
+    background: var(--panel);
+    box-shadow: 0 -12px 30px rgba(0, 0, 0, .45);
+}
+
+/* キーボードで移動した先の項目が、下に固定した帯に隠れるのを防ぐ */
+html:has(.actionbar) {
+    scroll-padding-bottom: 160px;
 }
 
 /* 取り込み元の設定で、CSVの中身を見せる表 */

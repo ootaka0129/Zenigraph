@@ -48,7 +48,7 @@
 
 | ファイル | 役割 |
 |---|---|
-| [PageUrl.java](PageUrl.java) | URLの番号の部分の決まりと、完了のメッセージを付けて別の画面に移動させる処理。Controllerで使う |
+| [PageUrl.java](PageUrl.java) | URLの番号の部分の決まりと、完了のメッセージ（件数を入れるものもある）を付けて別の画面に移動させる処理。Controllerで使う |
 | [NotFound.java](NotFound.java) | 明細や取り込み元がないときに、404（見つからない）にする処理。Serviceで使う |
 
 2つに分けているのは、画面の移動はController、対象があるかの判断はServiceの役割だからです。
@@ -62,7 +62,7 @@
 | [layout.html](../../../../resources/templates/fragments/layout.html) | すべての画面の枠。メニュー、完了のメッセージ、項目の誤り、選択肢のボタンの並び、保存のボタンの部品がある |
 | [error.html](../../../../resources/templates/error.html) | すべてのエラーで共通の画面。見出しと説明は、状態コードに合わせて変わる |
 | [style.css](../../../../resources/static/css/style.css) | すべての画面の見た目（色、配置、幅の狭い画面での表示） |
-| [common.js](../../../../resources/static/js/common.js) | すべての画面の動き。送信のボタンを続けて押せなくし、削除の前に確認し、誤りのある項目へ移動する。JSONを取得する処理と、CSVの大きさの上限もある |
+| [common.js](../../../../resources/static/js/common.js) | すべての画面の動き。送信のボタンを続けて押せなくし、削除の前に確認し、誤りのある項目へ移動する。JSONを取得する処理、文言に値を入れる処理、CSVの大きさの上限もある |
 
 JavaScriptは、HTMLの中には書かず、画面ごとのファイルに分けています。`common.js` には、どの画面でも使う処理だけを置きます。
 
@@ -91,7 +91,7 @@ JavaScriptは、HTMLの中には書かず、画面ごとのファイルに分け
 | [application.properties（テスト用）](../../../../../test/resources/config/application.properties) | テストの接続先を、テスト専用のデータベースに変える設定 |
 | [WebTest.java](../../../../../test/java/com/zenigraph/support/WebTest.java) | 画面の要求を試すテストの土台。テストのたびに、テスト用のデータベースを空にする。項目の誤りの表示を確かめる処理もある |
 | [TestData.java](../../../../../test/java/com/zenigraph/support/TestData.java) | 架空の明細と取り込み元の用意と、登録された内容の取り出し。画面とサーバーのテストで使う |
-| [FormRequest.java](../../../../../test/java/com/zenigraph/support/FormRequest.java) | フォームの送信を作る補助。機能ごとの `EntryRequest` と `SourceRequest` のもとになる |
+| [FormRequest.java](../../../../../test/java/com/zenigraph/support/FormRequest.java) | フォームの送信を作る補助。機能ごとの `EntryRequest`、`SourceRequest`、`ImportRequest` のもとになる |
 | [FixedClock.java](../../../../../test/java/com/zenigraph/support/FixedClock.java) | テストの間だけ、「今日」を決まった日に固定する時計 |
 | [RawHttp.java](../../../../../test/java/com/zenigraph/support/RawHttp.java) | 壊れたURLや、選んだファイルなどを、実際のサーバーに送る補助 |
 

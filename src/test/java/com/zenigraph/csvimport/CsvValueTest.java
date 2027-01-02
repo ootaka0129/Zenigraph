@@ -161,6 +161,66 @@ class CsvValueTest {
         }
     }
 
+    // T-I26。列は「利用日,店名,金額」の順のため、金額の後ろの列が次の列になる
+    @ParameterizedTest
+    @CsvSource(
+            delimiter = '|',
+            value = {
+                "1,000             | 1    | true",
+                "500,123           | 500  | true",
+                "¥1,000円          | 1    | true",
+                "-12, 345          | -12  | true",
+                "１,０００         | 1    | true",
+                "1,000,            | 1    | true",
+                "1,000 円          | 1    | true",
+                "000               | 0    | true",
+                "012円,備考        | 12   | true",
+                "0,備考            | 0    | false",
+                "00001000          | 1000 | false",
+                "500円,123         | 500  | false",
+                "1000,123          | 1000 | false",
+                "'\"1,000\",123' | 1000 | false",
+                "1,00              | 1    | false",
+                "1,0000            | 1    | false",
+                "1,000回           | 1    | false",
+                "1,備考            | 1    | false",
+                "1,                | 1    | false",
+                "1                 | 1    | false",
+            })
+    void 金額が次の列に分かれているおそれがあれば_つなげずに印を付ける(String amountAndNext, int amount, boolean isMaybeSplit) {
+        String line = "2030/4/1,見本書店," + amountAndNext;
+
+        Detail withoutHeader = onlyDetail(CsvSetting.detailsOnly().read(line));
+        Detail withHeader =
+                onlyDetail(CsvSetting.detailsOnly().withHeaderRow().read("利用日,店名,金額,備考,メモ", line));
+
+        assertThat(withoutHeader.amount()).isEqualTo(amount);
+        assertThat(withoutHeader.isAmountMaybeSplit()).isEqualTo(isMaybeSplit);
+        assertThat(withHeader).isEqualTo(withoutHeader);
+    }
+
+    // T-I26。利用金額の次に、支払金額が並ぶ例
+    @ParameterizedTest
+    @CsvSource({"999, true", "-999, true", "1000, false", "-1000, false"})
+    void 千円以上の明細が1件でもあれば_どの明細にも印を付けない(int otherAmount, boolean isMaybeSplit) {
+        CsvResult result =
+                CsvSetting.detailsOnly()
+                        .read("2030/4/1,見本書店,500,500", "2030/4/2,見本青果店," + otherAmount + ",備考");
+
+        assertThat(result.details())
+                .extracting(Detail::isAmountMaybeSplit)
+                .containsExactly(isMaybeSplit, false);
+    }
+
+    @Test
+    void 店名の中の改行は_種類が違っても同じ店名にする() {
+        CsvResult result =
+                CsvSetting.detailsOnly()
+                        .read("2030/4/1,\"見本\r\n書店\",100", "2030/4/2,\"見本\n書店\",200");
+
+        assertThat(result.details()).extracting(Detail::shopName).containsOnly("見本\n書店");
+    }
+
     private static Detail onlyDetail(CsvResult result) {
         assertThat(result.isReadable()).isTrue();
         assertThat(result.details()).hasSize(1);

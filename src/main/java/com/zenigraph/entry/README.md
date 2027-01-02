@@ -9,7 +9,7 @@
 - CSVから取り込んだ明細の、カテゴリと備考を直す
 - 店名を入力するときに、前に使った店名を候補として出す
 
-CSVの取り込みは [csvimport](../csvimport/README.md) にあります。取り込む明細が登録済みの明細と重ならないかを調べるSQLは、ここの `EntryMapper` にまとめています。
+CSVの取り込みは [csvimport](../csvimport/README.md) にあります。取り込む明細が登録済みの明細と重ならないかを調べるSQLと、取り込む明細を登録するSQLは、ここの `EntryMapper` にまとめています。
 
 ## まず読むファイル
 
@@ -26,6 +26,7 @@ CSVの取り込みは [csvimport](../csvimport/README.md) にあります。取�
 | [Entry.java](Entry.java) | データベースから取り出した明細1件分の値。一覧の1行や、編集画面の初めの値になる |
 | [ManualExpense.java](ManualExpense.java) | 手入力の支出1件分の値。CSVの取り込みで、重なる可能性がある手入力を示すために使う |
 | [EntryContent.java](EntryContent.java) | 利用日、金額、店名の組。CSVの取り込みで、同じ明細が取り込み済みかを調べるために使う |
+| [ImportedExpense.java](ImportedExpense.java) | CSVから取り込む支出1件分の値。CSVの取り込みで、まとめて登録するために使う |
 | [EntryForm.java](EntryForm.java) | 手入力の画面から送られた値を入れる。必須や文字数など、1項目だけで分かる決まりもここに書く |
 | [ImportedEntryForm.java](ImportedEntryForm.java) | CSVの明細の編集画面から送られた値を入れる。カテゴリと備考だけを持つ |
 | [ListFilter.java](ListFilter.java) | 編集や削除が終わったときに、元と同じ絞り込みの一覧へ戻すための値。値が壊れていれば、支払日の月の一覧に戻す |

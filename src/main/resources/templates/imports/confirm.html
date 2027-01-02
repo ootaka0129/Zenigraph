@@ -1,83 +1,153 @@
 <!DOCTYPE html>
 <html lang="ja" xmlns:th="http://www.thymeleaf.org"
-    th:replace="~{fragments/layout :: page('import.confirm.title', 'imports', ~{::main}, ~{})}">
+    th:replace="~{fragments/layout :: page('import.confirm.title', 'imports', ~{::main}, ~{::script})}">
+<head>
+    <script defer th:src="@{/js/import-confirm.js}"></script>
+</head>
 <body>
 <main>
-    <h1 th:text="#{import.confirm.title}">取り込み内容の確認</h1>
-    <p class="note" th:text="#{import.confirm.notReady}"></p>
-    <div class="warn" role="alert" th:if="${sameImportedCount > 0}">
-        <b th:text="#{import.confirm.sameImported(${review.source.name}, ${sameImportedCount})}"></b>
-        <span th:text="#{import.confirm.sameImportedText}"></span>
-    </div>
+    <!--/* autocomplete: 再読み込みなどで、ブラウザが前の選択を復元すると、作り直したカテゴリの選択と食い違うため、復元させない */-->
+    <form id="register-form" method="post" novalidate autocomplete="off" th:action="@{/imports}" th:object="${importForm}"
+        th:with="includedRows=${plan.includedRows()}, leftOutRows=${plan.leftOutRows()}, overlapCount=${plan.overlapCount()}, splitAmountCount=${review.splitAmountCount()}">
+        <h1 th:text="#{import.confirm.title}">取り込み内容の確認</h1>
+        <input type="hidden" name="token" th:value="${review.token}">
+        <!--/* 変更したカテゴリの隠し項目。送るときに import-confirm.js が作る */-->
+        <div id="category-inputs" hidden></div>
 
-    <section class="card">
-        <div class="row">
-            <div><span class="hint" th:text="#{import.confirm.source}">取り込み元</span><br><b class="shop" th:text="${review.source.name}"></b></div>
-            <div><span class="hint" th:text="#{import.confirm.paymentMonth}">支払月</span><br><b
-                th:text="${paymentMonth == null} ? #{import.confirm.noPaymentMonth} : ${#temporals.format(paymentMonth, 'yyyy年M月')}"></b></div>
-            <div><span class="hint" th:text="#{import.confirm.details}">登録する明細</span><br><b
-                th:text="#{import.confirm.count(${review.rows.size()})} + '　' + #{common.yen(${review.detailTotal()})}"></b></div>
-            <!--/* 合計の行がなければ、除外した行の金額は読み取っていないため、件数だけを表示する */-->
-            <div><span class="hint" th:text="#{import.confirm.excluded}">除外した行</span><br><b
-                th:text="#{import.confirm.count(${review.excludedCount})} + (${review.hasCsvTotal()} ? '　' + #{common.yen(${review.excludedTotal})} : '')"></b></div>
-            <div><span class="hint" th:text="#{import.confirm.csvTotal}">CSVの合計</span><br><b
-                th:text="${review.hasCsvTotal()} ? #{common.yen(${review.csvTotal})} : #{import.confirm.noCsvTotal}"></b></div>
+        <div class="errbox" role="alert" th:if="${#fields.hasGlobalErrors()}">
+            <p th:each="error : ${#fields.globalErrors()}" th:text="${error}"></p>
         </div>
-        <div class="field">
-            <p th:unless="${review.hasCsvTotal()}">
-                <span class="tag" th:text="#{import.confirm.unchecked}"></span>
-                <span th:text="#{import.confirm.uncheckedText}"></span>
-            </p>
-            <th:block th:if="${review.hasCsvTotal()}">
-                <p th:if="${review.totalMatched}">
+        <div class="warn" role="alert" th:each="change : ${plan.countChanges()}">
+            <b th:text="#{${'import.overlapChange.' + change.key + '.title'}(${change.value})}"></b>
+            <span th:text="#{${'import.overlapChange.' + change.key + '.text'}}"></span>
+        </div>
+        <div class="warn" role="alert" th:if="${sameImportedCount > 0}">
+            <b th:text="#{import.confirm.sameImported(${review.source.name}, ${sameImportedCount})}"></b>
+            <span th:text="#{import.confirm.sameImportedText}"></span>
+        </div>
+        <div class="warn" role="alert" th:if="${splitAmountCount > 0}">
+            <b th:text="#{import.confirm.splitAmount.title(${splitAmountCount})}"></b>
+            <span th:text="#{import.confirm.splitAmount.text}"></span>
+        </div>
+
+        <section class="card">
+            <div class="row">
+                <div><span class="hint" th:text="#{import.confirm.source}">取り込み元</span><br><b class="shop" th:text="${review.source.name}"></b></div>
+                <!--/* data- は、import-confirm.js が使う、取り込み済みの月と文言 */-->
+                <label><span class="hint" th:text="#{import.confirm.paymentMonth}">支払月</span><br><input class="t" type="month" required
+                    pattern="20[0-9]{2}-(0[1-9]|1[0-2])" th:field="*{paymentMonth}" th:min="${minMonth}" th:max="${maxMonth}"
+                    th:data-imported-months="${#strings.listJoin(importedMonths, ' ')}"
+                    th:data-required="#{import.paymentMonth.required}" th:data-imported="#{import.paymentMonth.imported}"
+                    th:aria-invalid="${#fields.hasErrors('paymentMonth')} ? 'true'" aria-describedby="paymentMonth-error"></label>
+                <div><span class="hint" th:text="#{import.confirm.details}">登録する明細</span><br><b id="included"
+                    th:data-text="#{import.confirm.countAndTotal}"
+                    th:text="#{import.confirm.countAndTotal(${includedRows.size()}, ${plan.totalOf(includedRows)})}"></b></div>
+                <div id="left-out-box" th:hidden="${leftOutRows.empty}"><span class="hint" th:text="#{import.confirm.leftOut}">登録しない明細</span><br><b id="left-out"
+                    th:text="${leftOutRows.empty} ? '' : #{import.confirm.countAndTotal(${leftOutRows.size()}, ${plan.totalOf(leftOutRows)})}"></b></div>
+                <!--/* 合計の行がなければ、除外した行の金額は読み取っていないため、件数だけを表示する */-->
+                <div><span class="hint" th:text="#{import.confirm.excluded}">除外した行</span><br><b
+                    th:text="${review.hasCsvTotal()} ? #{import.confirm.countAndTotal(${review.excludedCount}, ${review.excludedTotal})} : #{import.confirm.count(${review.excludedCount})}"></b></div>
+                <div><span class="hint" th:text="#{import.confirm.csvTotal}">CSVの合計</span><br><b
+                    th:text="${review.hasCsvTotal()} ? #{common.yen(${review.csvTotal})} : #{import.confirm.noCsvTotal}"></b></div>
+            </div>
+            <p class="error" id="paymentMonth-error" th:hidden="${!#fields.hasErrors('paymentMonth')}"
+                th:text="${#fields.hasErrors('paymentMonth')} ? ${#fields.errors('paymentMonth')[0]}"></p>
+            <div class="field">
+                <p th:unless="${review.hasCsvTotal()}">
+                    <span class="tag" th:text="#{import.confirm.unchecked}"></span>
+                    <span th:text="#{import.confirm.uncheckedText}"></span>
+                </p>
+                <p th:if="${review.hasCsvTotal() and !review.totalMismatched}">
                     <span class="tag done" th:text="#{import.confirm.matched}"></span>
                     <span th:text="#{import.confirm.matchedText}"></span>
                 </p>
-                <p class="error" th:unless="${review.totalMatched}">
+                <p class="error" th:if="${review.totalMismatched}">
                     <b th:text="#{import.confirm.mismatched}"></b>
                     <span th:text="#{import.confirm.mismatchedText(#{common.yen(${review.checkedTotal()})}, #{common.yen(${review.csvTotal})})}"></span>
                 </p>
-            </th:block>
-        </div>
-    </section>
+            </div>
+        </section>
 
-    <section class="card">
-        <h2 th:text="#{import.confirm.rows}">明細</h2>
-        <div class="tablewrap">
-            <table>
-                <thead>
-                    <tr>
-                        <th th:text="#{entry.usedOn.label}">利用日</th>
-                        <th th:text="#{entry.shopName.label}">店名</th>
-                        <th class="num" th:text="#{entry.amount.label}">金額</th>
-                        <th th:text="#{entry.categoryId.label}">カテゴリ</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr th:each="row : ${review.rows}" th:with="manualExpenses=${overlaps.get(row.row)}"
-                        th:classappend="${manualExpenses != null} ? 'overlap'">
-                        <td class="nw" th:text="${#temporals.format(row.usedOn, 'yyyy/MM/dd')}"></td>
-                        <td class="shop">
-                            <span th:if="${row.shopName != null}" th:text="${row.shopName}"></span>
-                            <span class="hint" th:if="${row.shopName == null}" th:text="#{import.confirm.noShopName}"></span>
-                            <div th:if="${manualExpenses != null}"><small>
-                                <span th:text="#{import.confirm.overlap}"></span>
-                                <th:block th:each="manual : ${manualExpenses}"><br><th:block
-                                    th:replace="~{fragments/entry-fields :: summary(${manual}, #{entry.source.manual})}"></th:block></th:block>
-                            </small></div>
-                        </td>
-                        <td class="num" th:text="#{common.yen(${row.amount})}"></td>
-                        <td class="nw" th:text="${row.category.name}"></td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-    </section>
+        <section class="card">
+            <!--/* data-needs-script: JavaScriptが動くときだけ使えるもの。import-confirm.js が表示する */-->
+            <div class="row">
+                <h2 th:text="#{import.confirm.rows}">明細</h2>
+                <label data-needs-script hidden><input type="checkbox" id="uncategorized-only">
+                    <span th:text="#{import.confirm.uncategorizedOnly}">未分類だけを表示</span>（<span id="uncategorized-count"></span>件）</label>
+            </div>
+            <p class="hint" data-needs-script hidden th:text="#{import.confirm.categoryHint}"></p>
+            <div class="tablewrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th th:text="#{import.confirm.include}">登録</th>
+                            <th th:text="#{entry.usedOn.label}">利用日</th>
+                            <th th:text="#{entry.shopName.label}">店名</th>
+                            <th class="num" th:text="#{entry.amount.label}">金額</th>
+                            <th th:text="#{entry.categoryId.label}">カテゴリ</th>
+                        </tr>
+                    </thead>
+                    <tbody id="details" th:data-uncategorized="${uncategorized.id}"
+                        th:data-category-label="#{import.confirm.categoryLabel}" th:data-no-shop-name="#{import.confirm.noShopName}">
+                        <!--/* data- は、import-confirm.js が件数と合計の計算と、カテゴリの変更に使う。data-assigned は、割り当てたカテゴリ */-->
+                        <tr th:each="row : ${plan.rows}" th:with="detail=${row.detail}, hasOverlap=${row.hasOverlap()}"
+                            th:classappend="${hasOverlap} ? 'overlap'" th:data-row="${detail.row}" th:data-amount="${detail.amount}"
+                            th:data-shop-name="${detail.shopName}" th:data-assigned="${detail.category.id}" th:data-change="${row.change}"
+                            th:data-split-amount="${detail.isAmountMaybeSplit} ? 'true'">
+                            <td th:if="${!hasOverlap}">✓</td>
+                            <td th:if="${hasOverlap}">
+                                <input type="checkbox" name="include" th:value="${detail.row}" th:checked="${row.isIncluded}"
+                                    th:aria-label="#{import.confirm.includeLabel(${detail.shopName ?: #messages.msg('import.confirm.noShopName')}, #{common.yen(${detail.amount})})}">
+                                <input type="hidden" name="overlap" th:each="manual : ${row.manualExpenses}" th:value="${detail.row + ':' + manual.id}">
+                            </td>
+                            <td class="nw" th:text="${#temporals.format(detail.usedOn, 'yyyy/MM/dd')}"></td>
+                            <td class="shop">
+                                <span th:if="${detail.shopName != null}" th:text="${detail.shopName}"></span>
+                                <span class="hint" th:if="${detail.shopName == null}" th:text="#{import.confirm.noShopName}"></span>
+                                <span class="tag caution" th:if="${row.change != null}" th:text="#{${'import.overlapChange.' + row.change}}"></span>
+                                <span class="tag caution" th:if="${detail.isAmountMaybeSplit}" th:text="#{import.confirm.splitAmount}"></span>
+                                <div th:if="${hasOverlap}"><small>
+                                    <span th:text="#{import.confirm.overlap}"></span>
+                                    <th:block th:each="manual : ${row.manualExpenses}"><br><th:block
+                                        th:replace="~{fragments/entry-fields :: summary(${manual}, #{entry.source.manual})}"></th:block></th:block>
+                                    <br><span th:text="#{import.confirm.overlapHint}"></span>
+                                </small></div>
+                            </td>
+                            <td class="num" th:text="#{common.yen(${detail.amount})}"></td>
+                            <!--/* カテゴリの選択の欄は、import-confirm.js が作る。動かなければ変更を送れないため、名前だけを表示する */-->
+                            <td class="nw" th:data-category="${row.category.id}" th:text="${row.category.name}"></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
 
-    <form class="field" method="post" th:action="@{/imports/confirm/discard}">
-        <input type="hidden" name="token" th:value="${review.token}">
-        <button class="btn sub" th:text="#{import.confirm.discard}">やり直す</button>
+        <div class="actionbar">
+            <span class="inline">
+                <span id="summary" th:with="month=${importForm.paymentMonth}" th:hidden="${month == null}"><b id="summary-month" th:data-text="#{import.confirm.summaryMonth}"
+                    th:text="${month != null} ? #{import.confirm.summaryMonth(${#temporals.format(month, 'yyyy')}, ${#temporals.format(month, 'M')})}"></b><span
+                    id="summary-count" th:data-text="#{import.confirm.summaryCount}" th:text="#{import.confirm.summaryCount(${includedRows.size()})}"></span></span>
+                <button type="button" class="tag caution" id="overlap-count" th:if="${overlapCount > 0}"
+                    th:text="#{import.confirm.overlapCount(${overlapCount})}"></button>
+            </span>
+            <span class="inline">
+                <button class="btn sub" form="discard-form" th:text="#{import.confirm.discard}">やり直す</button>
+                <!--/* 合計が一致しないときは、この画面では直せないため、初めから押せなくする。ほかの条件では、import-confirm.js が切り替える */-->
+                <button class="btn" id="register" th:disabled="${review.totalMismatched}" th:data-mismatched="${review.totalMismatched} ? 'true'"
+                    th:text="#{import.confirm.register}">登録する</button>
+            </span>
+        </div>
     </form>
+
+    <form id="discard-form" method="post" th:action="@{/imports/confirm/discard}">
+        <input type="hidden" name="token" th:value="${review.token}">
+    </form>
+
+    <template id="category-select">
+        <select>
+            <option th:each="category : ${categories}" th:value="${category.id}" th:text="${category.name}"></option>
+        </select>
+    </template>
 </main>
 </body>
 </html>

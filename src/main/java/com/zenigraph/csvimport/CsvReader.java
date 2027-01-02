@@ -81,6 +81,15 @@ final class CsvReader {
                             + ")"
                             + (DIGITS + SPACES + "円?"));
 
+    /** 「,」で分かれた金額の前半かもしれない値。1〜3桁の数字で終わり、「,」を含まない */
+    private static final Pattern SPLIT_AMOUNT_HEAD = Pattern.compile("[^0-9,]*[0-9]{1,3}");
+
+    /** 「,」で分かれた金額の後半かもしれない値 */
+    private static final Pattern SPLIT_AMOUNT_TAIL = Pattern.compile("[0-9]{3}" + SPACES + "円?");
+
+    /** 金額の列そのものが、「,」で分かれた金額の後半と分かる値。0で始まる3桁の数字は、金額の書き方としては使わない */
+    private static final Pattern SHIFTED_AMOUNT_TAIL = Pattern.compile("0[0-9]{2}" + SPACES + "円?");
+
     /** 数字も符号もなく、金額の記号だけの値 */
     private static final Pattern AMOUNT_SYMBOLS_ONLY =
             Pattern.compile("[¥\\\\円" + InputText.SPACES + "]*+");
@@ -218,7 +227,9 @@ final class CsvReader {
             return CsvResult.failed(new Failure(FailureReason.NO_DETAILS, null));
         }
         return new CsvResult(
-                details,
+                hasUnsplitAmount()
+                        ? details.stream().map(Detail::withUnsplitAmount).toList()
+                        : details,
                 excludedCount,
                 source.hasTotalRow() ? excludedTotal : null,
                 source.hasTotalRow() ? csvTotal : null,
@@ -300,7 +311,7 @@ final class CsvReader {
         if (addIfUnreadable(rowNumber, errors)) {
             return;
         }
-        details.add(new Detail(usedOn, amount, shopName));
+        details.add(new Detail(usedOn, amount, shopName, isAmountMaybeSplit(row)));
     }
 
     /** 除外する行を数える。金額は、合計の行がある場合だけ読み取る。検算に使わない金額が読めないだけで、取り込み全体が止まるのを避けるため。 */
@@ -360,7 +371,8 @@ final class CsvReader {
      */
     private String readShopName(List<String> row, List<ItemError> errors) {
         String cell = cellOf(row, source.shopColumn(), Item.SHOP_NAME, errors);
-        String shopName = InputText.trimToNull(cell);
+        // 改行の種類だけが違う店名を、画面と同じように、同じ店名として扱うため、改行をそろえる
+        String shopName = InputText.trimMultilineToNull(cell);
         if (shopName != null && shopName.length() > EntryForm.SHOP_NAME_MAX_LENGTH) {
             errors.add(new ItemError(Item.SHOP_NAME, ItemErrorReason.SHOP_NAME_TOO_LONG));
         }
@@ -432,8 +444,7 @@ final class CsvReader {
         if (cell == null) {
             return null;
         }
-        // マイナスの記号（U+2212）は、全角の英数字と記号に含まれないため、別に置き換える
-        String text = InputText.trimToNull(toHalfWidth(cell).replace('\u2212', '-'));
+        String text = normalizeAmount(cell);
         if (text == null || AMOUNT_SYMBOLS_ONLY.matcher(text).matches()) {
             errors.add(new ItemError(Item.AMOUNT, ItemErrorReason.AMOUNT_MISSING));
             return null;
@@ -452,6 +463,48 @@ final class CsvReader {
         boolean isNegative = text.contains("-");
         boolean isExpenseNegative = source.expenseSign() == ExpenseSign.MINUS;
         return isNegative == isExpenseNegative ? amount : -amount;
+    }
+
+    /**
+     * 金額の全角を半角にそろえ、前後の空白を除く。
+     *
+     * @return 空になれば null
+     */
+    private static String normalizeAmount(String cell) {
+        // マイナスの記号（U+2212）は、全角の英数字と記号に含まれないため、別に置き換える
+        return InputText.trimToNull(toHalfWidth(cell).replace('\u2212', '-'));
+    }
+
+    /**
+     * 金額が「,」で2つの列に分かれているおそれがあるかを、金額の列と次の列から調べる。「,」が引用符で囲まれていないCSVで、「1,000」を1円と読み取ったことに、利用者が気づけるようにするため。
+     *
+     * <p>「500,123」が500,123円なのか、500円と備考の「123」なのかは判断できないため、つなげずに知らせるだけとする。
+     *
+     * @param row 金額の列がある行
+     */
+    private boolean isAmountMaybeSplit(List<String> row) {
+        // 列の番号は1から、行の中の位置は0から数えるため、金額の列の番号が、次の列の位置になる
+        int nextIndex = source.amountColumn();
+        String amount = normalizeAmount(row.get(nextIndex - 1));
+        if (SHIFTED_AMOUNT_TAIL.matcher(amount).matches()) {
+            return true;
+        }
+        if (nextIndex >= row.size()) {
+            return false;
+        }
+        String next = normalizeAmount(row.get(nextIndex));
+        return next != null
+                && SPLIT_AMOUNT_HEAD.matcher(amount).matches()
+                && SPLIT_AMOUNT_TAIL.matcher(next).matches();
+    }
+
+    /**
+     * 金額が「,」で分かれていないCSVと分かるかを、1,000円以上の明細があるかで調べる。
+     *
+     * <p>金額が分かれるCSVでは、1,000円以上の金額は必ず分かれ、1,000円以上とは読み取れない。利用金額の次に支払金額が並ぶCSVなどで、正しい明細に毎回印が付くのを防ぐために使う。
+     */
+    private boolean hasUnsplitAmount() {
+        return details.stream().anyMatch(detail -> Math.abs((long) detail.amount()) >= 1000);
     }
 
     /**

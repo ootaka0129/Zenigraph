@@ -58,6 +58,15 @@ public interface EntryMapper {
     void insert(EntryForm form);
 
     /**
+     * CSVの明細を、まとめて1つのSQLで登録する。
+     *
+     * @param paidOn すべての明細に共通の支払日
+     * @param expenses
+     *     1件以上の明細。空の一覧では、SQLとして正しくないため失敗する。1件ごとに値を6つ渡し、1つのSQLに渡せる値は65,535個までのため、呼び出す側で分ける
+     */
+    void insertImported(long importId, LocalDate paidOn, List<ImportedExpense> expenses);
+
+    /**
      * 手入力の明細を変更する。支払日も、新しい利用日に合わせる。
      *
      * @return 変更した件数。手入力の有効な明細がなければ0

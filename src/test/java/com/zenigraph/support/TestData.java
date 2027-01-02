@@ -255,6 +255,25 @@ public class TestData {
                 .single();
     }
 
+    /** すべての明細を、登録した順に、{@link #row} と同じ形で返す。 */
+    public List<String> rows() {
+        return jdbc.sql("SELECT id FROM entries ORDER BY id").query(Long.class).list().stream()
+                .map(this::row)
+                .toList();
+    }
+
+    /** 取り込みを、登録した順に「取り込み元の名前|支払月の1日」で返す。 */
+    public List<String> imports() {
+        return jdbc.sql(
+                        """
+                        SELECT concat_ws('|', s.name, i.payment_month)
+                        FROM imports i INNER JOIN import_sources s ON s.id = i.import_source_id
+                        ORDER BY i.id
+                        """)
+                .query(String.class)
+                .list();
+    }
+
     /** 最後に登録した明細を、{@link #row} と同じ形で返す。 */
     public String lastRow() {
         return row(jdbc.sql("SELECT max(id) FROM entries").query(Long.class).single());

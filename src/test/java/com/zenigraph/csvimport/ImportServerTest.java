@@ -13,7 +13,14 @@ import java.nio.file.StandardWatchEventKinds;
 import java.nio.file.WatchService;
 import java.time.Duration;
 import java.util.Arrays;
+import java.util.List;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import org.apache.catalina.Context;
 import org.apache.catalina.Session;
 import org.junit.jupiter.api.BeforeEach;
@@ -146,6 +153,89 @@ class ImportServerTest {
         assertThat(expired).startsWith("HTTP/1.1 302").doesNotContain("見本書店");
         assertThat(RawHttp.header(expired, "Location")).endsWith("/imports/new");
         assertThat(get("/imports/new", cookieOf(expired))).contains("確認の内容が見つかりません。");
+    }
+
+    // T-I60。1回目の登録が終わる前に2回目が届くよう、登録に時間のかかる件数にする
+    @Test
+    void 同じ内容を同時に2回送っても_1回だけ登録する() throws Exception {
+        String uploaded = upload(bytes(csvWithShops(3_000)));
+        String body = registerBody(uploaded);
+
+        List<String> responses;
+        try (ExecutorService threads = Executors.newFixedThreadPool(2)) {
+            Callable<String> register = () -> post(body, cookieOf(uploaded));
+            List<Future<String>> results = threads.invokeAll(List.of(register, register));
+            responses = List.of(results.get(0).get(), results.get(1).get());
+        }
+
+        assertThat(responses)
+                .extracting(response -> RawHttp.header(response, "Location"))
+                .containsExactlyInAnyOrder("/entries?month=2030-05&basis=PAID", "/imports/new");
+        assertThat(data.imports()).containsExactly("カードA|2030-05-01");
+        assertThat(data.count()).isEqualTo(3_000);
+    }
+
+    // 1回に送れる項目の数（1,000個）を超えたとき。一部だけが届いて、変更したカテゴリが失われないことを確かめる
+    @Test
+    void 変更したカテゴリが多すぎれば_一部だけを登録せず_400にして確認の内容を残す() throws Exception {
+        int count = 1_001;
+        String uploaded = upload(bytes(csvWithShops(count)));
+        String cookie = cookieOf(uploaded);
+        String categories =
+                IntStream.rangeClosed(1, count)
+                        .mapToObj(row -> "&category=" + row + ":" + data.food())
+                        .collect(Collectors.joining());
+
+        assertThat(post(registerBody(uploaded) + categories, cookie)).startsWith("HTTP/1.1 400");
+        assertThat(data.count()).isZero();
+        assertThat(data.imports()).isEmpty();
+
+        assertThat(post(registerBody(uploaded), cookie)).startsWith("HTTP/1.1 302");
+        assertThat(data.count()).isEqualTo(count);
+    }
+
+    // T-I23 と同じ決まりを、登録でも確かめる
+    @Test
+    void 登録と_登録できないときのログに_CSVの値を出さない(CapturedOutput output) throws Exception {
+        String uploaded = upload(bytes("利用日,金額,店名\n2030/4/1,98765,HIMITSU-SHOP\n"));
+        String cookie = cookieOf(uploaded);
+        String body = registerBody(uploaded);
+
+        assertThat(post(body + "&category=HIMITSU-VALUE", cookie)).startsWith("HTTP/1.1 400");
+        assertThat(post(body.replace("2030-05", "HIMITSU-MONTH"), cookie))
+                .startsWith("HTTP/1.1 200");
+        assertThat(data.count()).isZero();
+        assertThat(post(body, cookie)).startsWith("HTTP/1.1 302");
+        assertThat(data.count()).isEqualTo(1);
+
+        assertThat(output)
+                .contains("400 POST /imports ")
+                .doesNotContain("HIMITSU", "98765", "sample.csv");
+    }
+
+    /** すべて店名の違う明細を並べたCSVを作る。 */
+    private static String csvWithShops(int count) {
+        return IntStream.rangeClosed(1, count)
+                .mapToObj(number -> "2030/4/1,1000,見本書店" + number)
+                .collect(Collectors.joining("\n", "利用日,金額,店名\n", "\n"));
+    }
+
+    /** CSVを送った応答から、2030年5月支払い分として登録するフォームの内容を作る。 */
+    private static String registerBody(String uploaded) {
+        String location = RawHttp.header(uploaded, "Location");
+        return location.substring(location.indexOf("token=")) + "&paymentMonth=2030-05";
+    }
+
+    private String post(String body, String cookie) throws IOException {
+        String response =
+                RawHttp.send(
+                        port,
+                        "POST /imports",
+                        body,
+                        "Host: localhost:" + port,
+                        "Cookie: " + cookie);
+        // 移動先のホスト名は、ここでは確かめない
+        return response.replace("Location: http://localhost:" + port, "Location: ");
     }
 
     private String upload(byte[] csv) throws IOException {
