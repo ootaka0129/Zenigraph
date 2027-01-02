@@ -150,6 +150,15 @@ public class ImportService {
         return importMapper.findActiveMonths(source.id()).stream().map(YearMonth::from).toList();
     }
 
+    /**
+     * すべての取り込み元の、どの月まで取り込んだかを、取り込み元を登録した順に返す。
+     *
+     * @return 取り込み元がなければ空の一覧
+     */
+    public List<ImportStatus> findStatuses() {
+        return importMapper.findStatuses();
+    }
+
     /** 確認中の明細のうち、同じ取り込み元から、利用日、金額、店名がすべて同じ明細を取り込み済みのものを数える。 */
     public long countSameImported(ImportReview review) {
         Set<EntryContent> imported =

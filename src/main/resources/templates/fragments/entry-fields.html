@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ja" xmlns:th="http://www.thymeleaf.org">
-<!--/* 明細の登録と編集で共通の項目。th:object を付けた form の中で使う */-->
+<!--/* 明細の画面とホームで使う部品。categoryField と note は、th:object を付けた form の中で使う */-->
 
 <!--/* カテゴリの項目。見出し、ボタンの並び、誤りをまとめる。buttons: 中に並べるカテゴリのボタン */-->
 <div class="field" th:fragment="categoryField(buttons)">
@@ -21,7 +21,7 @@
     </label>
 </th:block>
 
-<!--/* 明細を「利用日　金額　店名（入力元）」の1行で表す。entry: 利用日、金額、店名を持つ明細、origin: 手入力か、取り込み元の名前。この部品だけは、form の外でも使える */-->
+<!--/* 明細を「利用日　金額　店名（入力元）」の1行で表す。entry: 利用日、金額、店名を持つ明細、origin: 手入力か、取り込み元の名前 */-->
 <th:block th:fragment="summary(entry, origin)" th:text="${#temporals.format(entry.usedOn, 'yyyy/MM/dd')}
     + '　' + #{common.yen(${entry.amount})} + '　' + ${entry.shopName ?: ''} + '（' + ${origin} + '）'"></th:block>
 
@@ -33,6 +33,15 @@
         th:aria-describedby="${required ? 'same-entries' : (#fields.hasErrors('note') ? 'note-error' : null)}"></textarea>
     <span th:replace="~{fragments/layout :: fieldError('note')}"></span>
 </div>
+
+<!--/* 支払いベースと利用ベースを切り替えるボタン。name: 送る項目の名前、selected: 選ばれている基準、labelKey: 読み上げ用の名前のキー。ほかに、Controllerが渡す bases を使う。
+       autocomplete: 「戻る」や再読み込みで、ブラウザが前の選択を復元すると、表示中の内容と食い違うため、復元させない */-->
+<span class="seg" role="radiogroup" th:fragment="basisButtons(name, selected, labelKey)" th:aria-label="#{${labelKey}}">
+    <label th:each="option : ${bases}">
+        <input type="radio" autocomplete="off" th:name="${name}" th:value="${option}" th:checked="${option == selected}">
+        <span th:text="#{'entry.basis.' + ${option}}"></span>
+    </label>
+</span>
 
 <!--/* 元の一覧に戻るための値。編集と削除で、一覧の絞り込みを隠し項目として送る */-->
 <th:block th:fragment="listFilter(month, basis, categoryId)">

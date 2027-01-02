@@ -23,6 +23,13 @@ public interface ImportMapper {
     List<LocalDate> findActiveMonths(long sourceId);
 
     /**
+     * 取り込み元ごとの、取り込み済みの最も新しい支払月を、取り込み元を登録した順に返す。取り消した取り込みは数えない。
+     *
+     * @return 取り込み元がなければ空の一覧
+     */
+    List<ImportStatus> findStatuses();
+
+    /**
      * 取り込みを登録する。明細は登録しない。
      *
      * @param paymentMonth 支払月の1日

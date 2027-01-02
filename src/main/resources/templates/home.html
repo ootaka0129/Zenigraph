@@ -1,11 +1,118 @@
 <!DOCTYPE html>
 <html lang="ja" xmlns:th="http://www.thymeleaf.org"
-    th:replace="~{fragments/layout :: page('home.title', 'home', ~{::main}, ~{})}">
+    th:replace="~{fragments/layout :: page('home.title', 'home', ~{::main}, ~{::script})}">
+<head>
+    <!--/* 案内だけを表示するときは、集計を取得しない */-->
+    <script defer th:if="${hasData}" th:src="@{/vendor/chart.js/chart.umd.min.js}"></script>
+    <script defer th:if="${hasData}" th:src="@{/js/home.js}"></script>
+</head>
 <body>
-<main>
-    <h1 th:text="#{app.name}">Zenigraph</h1>
-    <p th:text="#{home.ready}"></p>
-    <p th:text="#{home.database(${databaseVersion})}"></p>
+<main data-reload-on-back>
+    <h1 class="sr" th:text="#{home.title}">ホーム</h1>
+
+    <section class="card stack" th:unless="${hasData}">
+        <h2 th:text="#{home.empty.title}">まだ明細がありません</h2>
+        <p th:text="#{home.empty.text}"></p>
+        <div class="inline">
+            <a class="btn" th:href="@{/entries/new}" th:text="#{home.empty.newEntry}">手入力する</a>
+            <a class="btn sub" th:href="@{/sources/new}" th:text="#{home.empty.newSource}">取り込み元を設定する</a>
+        </div>
+    </section>
+
+    <th:block th:if="${hasData}">
+        <div class="row">
+            <!--/* 前後の月のURLは、選んだ基準と絞り込みを保つよう、home.js が書き換える。
+                   autocomplete: 「戻る」で、ブラウザが変えた後の値を復元すると、表示中の月と食い違うため、復元させない */-->
+            <form class="inline" id="month-form" method="get" autocomplete="off" th:action="@{/}">
+                <div th:replace="~{fragments/layout :: monthPicker(
+                    @{/(month=${month.minusMonths(1)})}, @{/(month=${month.plusMonths(1)})})}"></div>
+                <noscript><button class="btn" th:text="#{common.show}">表示する</button></noscript>
+            </form>
+            <a class="btn" th:href="@{/entries/new}" th:text="#{home.new}">＋ 手入力する</a>
+        </div>
+        <noscript><p class="card" th:text="#{home.needsScript}"></p></noscript>
+
+        <!--/* 3つの表の枠。id は、基準を表すURLの項目の名前と同じ。中身は home.js が取得して入れ、data- は、そのときに使う文言。
+               見出しの tabindex は、押したボタンが消えたときに、home.js がフォーカスを移すため */-->
+        <div id="summary" data-needs-script hidden th:data-yen="#{home.script.yen}" th:data-month="#{home.script.month}">
+            <section class="card" id="balance">
+                <div class="row">
+                    <h2 tabindex="-1" th:text="#{home.balance.title}">月の収支</h2>
+                    <span th:replace="~{fragments/entry-fields :: basisButtons('balance', ${balanceBasis}, 'home.balance.basis')}"></span>
+                </div>
+                <div class="stats" data-content>
+                    <p><i class="dot in"></i><span th:text="#{home.income}">収入</span><strong id="income"></strong></p>
+                    <p><i class="dot out"></i><span th:text="#{home.expense}">支出</span><strong id="expense"></strong></p>
+                    <p><span th:text="#{home.balance.difference}">差額</span><strong id="difference"></strong></p>
+                </div>
+                <div th:replace="~{fragments/layout :: loadFailure}"></div>
+            </section>
+
+            <div class="grid">
+                <section class="card" id="category">
+                    <div class="row">
+                        <h2 tabindex="-1" th:text="#{home.category.title}">カテゴリ別の支出</h2>
+                        <span th:replace="~{fragments/entry-fields :: basisButtons('category', ${categoryBasis}, 'home.category.basis')}"></span>
+                    </div>
+                    <div data-content>
+                        <div class="bars" id="bars"></div>
+                        <p class="hint" id="category-empty" hidden th:text="#{home.category.empty}"></p>
+                        <p class="hint" id="category-hint" hidden th:text="#{home.category.hint}"></p>
+                    </div>
+                    <div th:replace="~{fragments/layout :: loadFailure}"></div>
+                </section>
+
+                <section class="card" id="trend">
+                    <div class="row">
+                        <h2 id="trend-title" tabindex="-1" th:data-text="#{home.trend.title}" th:data-filtered-text="#{home.script.filteredTitle}"
+                            th:text="#{home.trend.title}">月ごとの推移（直近12か月）</h2>
+                        <span th:replace="~{fragments/entry-fields :: basisButtons('trend', ${trendBasis}, 'home.trend.basis')}"></span>
+                    </div>
+                    <div class="filter" id="trend-filter" hidden>
+                        <span id="trend-filter-text" role="status" th:data-text="#{home.script.filteredText}"></span>
+                        <button type="button" class="btn sub small" id="trend-clear" th:text="#{home.trend.clear}">✕ 絞り込みを解除</button>
+                        <a id="trend-entries" th:href="@{/entries}" th:text="#{home.trend.entries(${month.monthValue})}"></a>
+                    </div>
+                    <div data-content>
+                        <div class="legend" id="trend-legend">
+                            <span><i class="dot in"></i><span th:text="#{home.income}">収入</span></span>
+                            <span><i class="dot out"></i><span th:text="#{home.expense}">支出</span></span>
+                        </div>
+                        <div class="chart"><canvas id="trend-chart" role="img" th:data-text="#{home.trend.chart}" th:data-filtered-text="#{home.script.filteredChart}"
+                            th:data-income="#{home.income}" th:data-expense="#{home.expense}"
+                            th:data-month-of-year="#{home.script.monthOfYear}" th:data-ten-thousands="#{home.script.tenThousands}"></canvas></div>
+                        <details>
+                            <summary class="hint" th:text="#{home.trend.table}">表で見る</summary>
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th th:text="#{home.trend.month}">年月</th>
+                                        <th class="num" id="trend-income-head" th:text="#{home.income}">収入</th>
+                                        <th class="num" th:text="#{home.expense}">支出</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="trend-rows"></tbody>
+                            </table>
+                        </details>
+                    </div>
+                    <div th:replace="~{fragments/layout :: loadFailure}"></div>
+                </section>
+            </div>
+        </div>
+
+        <section class="card" th:unless="${importStatuses.empty}">
+            <h2 th:text="#{home.import.title}">取り込みの状況</h2>
+            <table>
+                <tbody>
+                    <tr th:each="status : ${importStatuses}">
+                        <td class="shop" th:text="${status.sourceName}"></td>
+                        <td th:text="${status.latestMonth == null} ? #{home.import.none}
+                            : #{home.import.until(${#temporals.format(status.latestMonth, 'yyyy')}, ${#temporals.format(status.latestMonth, 'M')})}"></td>
+                    </tr>
+                </tbody>
+            </table>
+        </section>
+    </th:block>
 </main>
 </body>
 </html>

@@ -27,7 +27,7 @@
 </div></header>
 <main th:replace="${content}"></main>
 
-<!--/* 下の5つは各画面から呼び出す部品で、この枠の一部としては表示しない */-->
+<!--/* 下の7つは各画面から呼び出す部品で、この枠の一部としては表示しない */-->
 <th:block th:if="${false}">
     <!--/* 完了のメッセージ。移動した後に1回だけ表示する */-->
     <p class="ok" role="status" th:fragment="message" th:if="${messageKey}" th:text="#{${messageKey}(${messageCount})}"></p>
@@ -47,6 +47,23 @@
             <span th:text="#{${keyPrefix + '.' + option}}"></span>
         </label>
     </span>
+
+    <!--/* 表示する月の切り替え。年月の欄を送る form の中で使い、変えたときの動きは common.js の watchMonthInput で付ける。
+           previousUrl、nextUrl: 前後の月のURL。ほかに、Controllerが渡す month、minMonth、maxMonth を使い、範囲の端では押せなくする */-->
+    <div class="month" th:fragment="monthPicker(previousUrl, nextUrl)">
+        <a th:if="${month.isAfter(minMonth)}" th:aria-label="#{common.previousMonth}" th:href="${previousUrl}">‹</a>
+        <button type="button" disabled th:unless="${month.isAfter(minMonth)}" th:aria-label="#{common.previousMonth}">‹</button>
+        <input type="month" name="month" required pattern="20[0-9]{2}-(0[1-9]|1[0-2])" th:aria-label="#{common.month}"
+            th:value="${month}" th:min="${minMonth}" th:max="${maxMonth}">
+        <a th:if="${month.isBefore(maxMonth)}" th:aria-label="#{common.nextMonth}" th:href="${nextUrl}">›</a>
+        <button type="button" disabled th:unless="${month.isBefore(maxMonth)}" th:aria-label="#{common.nextMonth}">›</button>
+    </div>
+
+    <!--/* JSONを取得できなかったときの案内と、取得し直すボタン。画面ごとのJavaScriptが表示する */-->
+    <div role="alert" data-load-failure hidden th:fragment="loadFailure">
+        <p class="error" th:text="#{common.loadFailed}">読み込めませんでした。</p>
+        <button type="button" class="btn sub small" th:text="#{common.reload}">再読み込み</button>
+    </div>
 
     <!--/* 登録か保存のボタンと、一覧に戻るリンク。submitKey: ボタンの文言のキー。戻り先は、Controllerが渡す backUrl とする */-->
     <div class="field inline" th:fragment="actions(submitKey)">

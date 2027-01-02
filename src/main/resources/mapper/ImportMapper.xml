@@ -38,6 +38,23 @@
             i.payment_month
     </select>
 
+    <!-- canceled_at の条件を WHERE に書くと、取り込みをすべて取り消した取り込み元が出なくなる -->
+    <select id="findStatuses" resultType="com.zenigraph.csvimport.ImportStatus">
+        SELECT
+            s.name AS source_name,
+            max(i.payment_month) AS latest_month
+        FROM
+            import_sources s
+            LEFT JOIN imports i
+                ON i.import_source_id = s.id
+                AND i.canceled_at IS NULL
+        GROUP BY
+            s.id,
+            s.name
+        ORDER BY
+            s.id
+    </select>
+
     <!-- insert ではなく select で書く理由と、affectData と flushCache の意味は、SourceMapper.xml の insert と同じ -->
     <select id="insert" resultType="long" affectData="true" flushCache="true">
         INSERT INTO imports (

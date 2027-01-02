@@ -110,6 +110,11 @@ class ErrorPageServerTest {
         "POST /api/shops, 405, Method Not Allowed, このメソッドは使えません。",
         "GET /api/shops?type=%zz, 400, Bad Request, URLの値が正しくありません。",
         "GET /api/shops, 400, Bad Request, URLの値が正しくありません。",
+        // T-H22、T-H23
+        "GET /api/summary/balance, 400, Bad Request, URLの値が正しくありません。",
+        "GET /api/summary/categories?month=2030-13&basis=PAID, 400, Bad Request, URLの値が正しくありません。",
+        "GET /api/summary/trend?month=2030-04&basis=PAID&categoryId=x, 400, Bad Request, URLの値が正しくありません。",
+        "GET /api/summary/trend?month=2030-04&basis=PAID&categoryId=999999, 404, Not Found, 見つかりません。",
         "GET /api/test/violation, 500, Internal Server Error, エラーが発生しました。",
     })
     void APIのエラーは4項目だけのJSONで返す(String requestLine, int status, String title, String detail)

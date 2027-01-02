@@ -30,7 +30,7 @@ CSVの取り込みは [csvimport](../csvimport/README.md) にあります。取�
 | [EntryForm.java](EntryForm.java) | 手入力の画面から送られた値を入れる。必須や文字数など、1項目だけで分かる決まりもここに書く |
 | [ImportedEntryForm.java](ImportedEntryForm.java) | CSVの明細の編集画面から送られた値を入れる。カテゴリと備考だけを持つ |
 | [ListFilter.java](ListFilter.java) | 編集や削除が終わったときに、元と同じ絞り込みの一覧へ戻すための値。値が壊れていれば、支払日の月の一覧に戻す |
-| [Basis.java](Basis.java) | 明細を支払日の月に数えるか、利用日の月に数えるかの選択肢。一覧の絞り込みで使う |
+| [Basis.java](Basis.java) | 明細を支払日の月に数えるか、利用日の月に数えるかの選択肢。一覧の絞り込みと、[ホーム](../home/README.md)の集計で使う |
 | [PaymentMethod.java](PaymentMethod.java) | 手入力の支出で選ぶ支払方法（現金など）の選択肢 |
 
 ### ファイルを分けている理由
@@ -48,8 +48,8 @@ CSVの取り込みは [csvimport](../csvimport/README.md) にあります。取�
 | [list.html](../../../../resources/templates/entries/list.html) | 明細の一覧の画面。絞り込みの欄と、削除の確認のダイアログも含む |
 | [form.html](../../../../resources/templates/entries/form.html) | 手入力の画面。入力する項目が同じなので、新しい登録と、手入力の明細の編集の両方で使う |
 | [imported-form.html](../../../../resources/templates/entries/imported-form.html) | CSVの明細の編集画面。金額などは表示だけで、カテゴリと備考を直せる |
-| [entry-fields.html](../../../../resources/templates/fragments/entry-fields.html) | 上の3つの画面で使い回す部品。カテゴリと備考の欄、絞り込みを保つ隠し項目がある。明細を1行で表す部品は、CSVの取り込みの確認画面でも使う |
-| [entry-list.js](../../../../resources/static/js/entry-list.js) | 一覧の絞り込みを変えたときに、一覧を開き直す。「12」の「1」で開かないよう、年月をキーで打っている間は待つ |
+| [entry-fields.html](../../../../resources/templates/fragments/entry-fields.html) | 上の3つの画面で使い回す部品。カテゴリと備考の欄、絞り込みを保つ隠し項目がある。明細を1行で表す部品はCSVの取り込みの確認画面でも、基準を切り替えるボタンはホームでも使う |
+| [entry-list.js](../../../../resources/static/js/entry-list.js) | 一覧の絞り込みを変えたときに、一覧を開き直す。年月の欄は、ホームと同じ動きにするため、`common.js` の処理を使う |
 | [entry-form.js](../../../../resources/static/js/entry-form.js) | 手入力の画面で、支出と収入の切り替えに合わせて項目を出し入れし、店名の候補を表示する |
 
 | テスト | 役割 |

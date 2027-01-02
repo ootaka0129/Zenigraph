@@ -30,6 +30,7 @@
 | [ImportPlan.java](ImportPlan.java) | 登録する内容。`ImportReview` に、利用者の選択と、今の手入力との重なりを合わせたもの。確認中に変わった重なりも分かる |
 | [ImportRecord.java](ImportRecord.java) | データベースから取り出した、取り込み1件分の値。明細の件数と合計も持つ |
 | [ImportHistory.java](ImportHistory.java) | 履歴の画面の1行分の値。`ImportRecord` の支払月を年月に、日時を日本時間に直したもの |
+| [ImportStatus.java](ImportStatus.java) | 取り込み元1件が、どの支払月まで取り込み済みかを表す値。[ホーム](../home/README.md)の「取り込みの状況」で使う |
 
 ### ファイルを分けている理由
 
@@ -41,7 +42,7 @@
 
 | SQLと画面 | 役割 |
 |---|---|
-| [ImportMapper.xml](../../../../resources/mapper/ImportMapper.xml) | 取り込みの履歴を取り出し、登録し、取り消すSQLと、取り込み済みの支払月を探すSQL |
+| [ImportMapper.xml](../../../../resources/mapper/ImportMapper.xml) | 取り込みの履歴を取り出し、登録し、取り消すSQLと、取り込み済みの支払月を探すSQL。ホームに出す、取り込み元ごとの最も新しい支払月もここで調べる |
 | [EntryMapper.xml](../../../../resources/mapper/EntryMapper.xml) | 手入力の明細と取り込み済みの明細を探すSQLと、明細をまとめて登録、削除するSQL |
 | [CategoryMapper.xml](../../../../resources/mapper/CategoryMapper.xml) | 店名とカテゴリの記録を取り出し、保存するSQL。[category](../category/README.md) を通して使う |
 | [list.html](../../../../resources/templates/imports/list.html) | 取り込みの履歴の画面。取り消しの確認のダイアログも含む |
@@ -60,7 +61,7 @@
 | [ImportConfirmTest.java](../../../../../test/java/com/zenigraph/csvimport/ImportConfirmTest.java) | 確認画面の内容、重なり、確認番号、やり直しを確かめる |
 | [ImportRegisterTest.java](../../../../../test/java/com/zenigraph/csvimport/ImportRegisterTest.java) | 登録される内容と、登録せずに確認画面を表示し直す場合を確かめる |
 | [ImportRegisterFailureTest.java](../../../../../test/java/com/zenigraph/csvimport/ImportRegisterFailureTest.java) | 登録の途中で失敗したときに何も残らないことと、登録している間に別の操作が終わった場合を確かめる |
-| [ImportHistoryTest.java](../../../../../test/java/com/zenigraph/csvimport/ImportHistoryTest.java) | 履歴の並び順と表示、取り消した後の明細、もう一度の取り込み、取り消せない場合を確かめる |
+| [ImportHistoryTest.java](../../../../../test/java/com/zenigraph/csvimport/ImportHistoryTest.java) | 履歴の並び順と表示、取り消した後の明細、もう一度の取り込み、取り消せない場合を確かめる。取り込みと取り消しが、ホームの集計に反映されることもここで確かめる |
 | [ImportCancelFailureTest.java](../../../../../test/java/com/zenigraph/csvimport/ImportCancelFailureTest.java) | 取り消しの途中で失敗したときに、取り込みも明細も残ることを確かめる |
 | [ImportServerTest.java](../../../../../test/java/com/zenigraph/csvimport/ImportServerTest.java) | 実際のサーバーを動かし、ファイルの大きさ、壊れた形式の送信、一時ファイル、ログ、時間切れ、同時の登録、多すぎる項目を確かめる |
 | [CsvSetting.java](../../../../../test/java/com/zenigraph/csvimport/CsvSetting.java) | テストではなく、`CsvReader` のテストが使う補助。読み取り方の設定を用意する |
