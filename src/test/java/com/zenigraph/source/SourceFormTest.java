@@ -21,6 +21,7 @@ class SourceFormTest extends WebTest {
     private static final String COLUMN_DUPLICATED = "日付、金額、店名には、違う列を指定してください。";
     private static final Pattern KEYWORD =
             Pattern.compile("name=\"keyword\"[^>]* value=\"([^\"]+)\"");
+    private static final Pattern OPTION = Pattern.compile("<option[^>]*>([^<]*)</option>");
 
     @Test
     void 登録の画面は_決められた初期値で始まる() throws Exception {
@@ -38,6 +39,15 @@ class SourceFormTest extends WebTest {
         }
         assertThat(html).doesNotContain("selected=\"selected\"", "設定を変えても、");
         assertErrorCount(html, 0);
+    }
+
+    // T-S03
+    @Test
+    void 選択肢の31を_締め日は月末_支払日は末日と表示する() throws Exception {
+        String html = html(get("/sources/new"));
+
+        assertThat(optionTexts(html, "closingDay")).hasSize(32).endsWith("30日", "月末");
+        assertThat(optionTexts(html, "paymentDay")).hasSize(32).endsWith("30日", "末日");
     }
 
     // T-S37のうち、自動で確かめられる部分。復元させると、「戻る」で条件が入れ替わる
@@ -421,6 +431,13 @@ class SourceFormTest extends WebTest {
 
     private static List<String> shownKeywords(String html) {
         return KEYWORD.matcher(html).results().map(result -> result.group(1)).toList();
+    }
+
+    /** 選択肢の文言を、画面に並ぶ順に返す。まだ選んでいないことを表す、はじめの選択肢も含む。 */
+    private static List<String> optionTexts(String html, String field) {
+        String fromSelect = html.substring(html.indexOf("name=\"" + field + "\""));
+        String options = fromSelect.substring(0, fromSelect.indexOf("</select>"));
+        return OPTION.matcher(options).results().map(result -> result.group(1)).toList();
     }
 
     /** 入力欄に、値が入っていることを確かめる。値は、HTMLの書き方で渡す。 */
