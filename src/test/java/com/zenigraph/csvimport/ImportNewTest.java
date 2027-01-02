@@ -36,7 +36,8 @@ class ImportNewTest extends ImportTest {
                         "<option value=\""
                                 + cardB
                                 + "\" disabled=\"disabled\">カードB（締め日なし。まだ取り込めません）<")
-                .contains("<a href=\"/imports/new\" aria-current=\"page\">CSV取り込み</a>")
+                .contains("<a href=\"/imports\" aria-current=\"page\">CSV取り込み</a>")
+                .contains("<a href=\"/imports\">履歴に戻る</a>")
                 .doesNotContain("role=\"alert\"><p>", "class=\"errbox\"");
     }
 
@@ -217,6 +218,6 @@ class ImportNewTest extends ImportTest {
 
     @Test
     void ほかの画面のメニューからも開ける() throws Exception {
-        assertThat(html(get("/entries"))).contains("<a href=\"/imports/new\">CSV取り込み</a>");
+        assertThat(html(get("/entries"))).contains("<a href=\"/imports\">CSV取り込み</a>");
     }
 }

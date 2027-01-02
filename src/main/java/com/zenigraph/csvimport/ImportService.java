@@ -3,12 +3,14 @@ package com.zenigraph.csvimport;
 import com.zenigraph.category.Category;
 import com.zenigraph.category.CategoryService;
 import com.zenigraph.category.EntryType;
+import com.zenigraph.common.NotFound;
 import com.zenigraph.entry.EntryContent;
 import com.zenigraph.entry.EntryMapper;
 import com.zenigraph.entry.ImportedExpense;
 import com.zenigraph.entry.ManualExpense;
 import com.zenigraph.source.ImportSource;
 import com.zenigraph.source.SourceService;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
@@ -26,8 +28,9 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.Errors;
+import org.springframework.web.server.ResponseStatusException;
 
-/** CSVの取り込みの確認と登録。読み取った明細にカテゴリを割り当て、登録済みの明細との重なりを調べ、利用者が確認した内容を登録する。 */
+/** CSVの取り込みの確認、登録、履歴、取り消し。読み取った明細にカテゴリを割り当て、登録済みの明細との重なりを調べ、利用者が確認した内容を登録する。 */
 @Service
 @RequiredArgsConstructor
 public class ImportService {
@@ -39,6 +42,28 @@ public class ImportService {
     private final CategoryService categoryService;
     private final EntryMapper entryMapper;
     private final ImportMapper importMapper;
+    private final Clock clock;
+
+    /**
+     * すべての取り込みを、取り込んだ日時の新しい順に返す。取り消した取り込みも含む。
+     *
+     * @return なければ空の一覧
+     */
+    public List<ImportHistory> findHistories() {
+        return importMapper.findAll().stream().map(this::toHistory).toList();
+    }
+
+    /** データベースの値を、画面に表示する形に変える。取り込んだ日時は、{@code clock} の時間帯（日本時間）に直す。 */
+    private ImportHistory toHistory(ImportRecord record) {
+        return new ImportHistory(
+                record.id(),
+                record.sourceName(),
+                YearMonth.from(record.paymentMonth()),
+                record.entryCount(),
+                record.total(),
+                record.importedAt().atZoneSameInstant(clock.getZone()).toLocalDateTime(),
+                record.canceledAt() != null);
+    }
 
     /**
      * 取り込み元の一覧を、登録した順に返す。締め日がなく、まだ取り込めないものも含む。
@@ -222,6 +247,17 @@ public class ImportService {
         insertEntries(importId, paidOn, includedRows);
         recordShopCategories(selection, includedRows);
         return OptionalInt.of(includedRows.size());
+    }
+
+    /**
+     * 取り込みを、含まれる明細と一緒に取り消す。片方だけが残らないよう、1つのトランザクションにまとめる。店名とカテゴリの記録は、次の取り込みで使うため残す。
+     *
+     * @throws ResponseStatusException 取り込みが存在しないか、取り消し済みのとき（404）
+     */
+    @Transactional
+    public void cancel(long id) {
+        NotFound.throwIfNoneUpdated(importMapper.cancel(id));
+        entryMapper.deleteImported(id);
     }
 
     /** 明細を、{@link #INSERT_BATCH_SIZE} 件ずつまとめて登録する。 */

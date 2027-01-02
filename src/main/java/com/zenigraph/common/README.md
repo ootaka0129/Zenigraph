@@ -59,10 +59,10 @@
 
 | ファイル | 役割 |
 |---|---|
-| [layout.html](../../../../resources/templates/fragments/layout.html) | すべての画面の枠。メニュー、完了のメッセージ、項目の誤り、選択肢のボタンの並び、保存のボタンの部品がある |
+| [layout.html](../../../../resources/templates/fragments/layout.html) | すべての画面の枠。メニュー、完了のメッセージ、項目の誤り、選択肢のボタンの並び、保存のボタン、元に戻せない操作の前の確認のダイアログの部品がある |
 | [error.html](../../../../resources/templates/error.html) | すべてのエラーで共通の画面。見出しと説明は、状態コードに合わせて変わる |
 | [style.css](../../../../resources/static/css/style.css) | すべての画面の見た目（色、配置、幅の狭い画面での表示） |
-| [common.js](../../../../resources/static/js/common.js) | すべての画面の動き。送信のボタンを続けて押せなくし、削除の前に確認し、誤りのある項目へ移動する。JSONを取得する処理、文言に値を入れる処理、CSVの大きさの上限もある |
+| [common.js](../../../../resources/static/js/common.js) | すべての画面の動き。送信のボタンを続けて押せなくし、削除や取り消しの前に確認し、JavaScriptが動くときだけ使えるものを表示し、誤りのある項目へ移動する。JSONを取得する処理、文言に値を入れる処理、CSVの大きさの上限もある |
 
 JavaScriptは、HTMLの中には書かず、画面ごとのファイルに分けています。`common.js` には、どの画面でも使う処理だけを置きます。
 

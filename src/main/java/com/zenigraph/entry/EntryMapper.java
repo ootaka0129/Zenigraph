@@ -87,6 +87,9 @@ public interface EntryMapper {
      */
     int deleteManual(long id);
 
+    /** 1回の取り込みで登録した明細を、まとめて論理削除する。行は残る。削除済みの明細の日時は変えない。 */
+    void deleteImported(long importId);
+
     /**
      * 店名を重複なしで、最後に使った日の新しい順に返す。同じ日なら店名の順とする。
      *

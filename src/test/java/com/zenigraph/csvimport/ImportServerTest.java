@@ -170,7 +170,7 @@ class ImportServerTest {
 
         assertThat(responses)
                 .extracting(response -> RawHttp.header(response, "Location"))
-                .containsExactlyInAnyOrder("/entries?month=2030-05&basis=PAID", "/imports/new");
+                .containsExactlyInAnyOrder("/imports", "/imports/new");
         assertThat(data.imports()).containsExactly("カードA|2030-05-01");
         assertThat(data.count()).isEqualTo(3_000);
     }

@@ -3,6 +3,7 @@ package com.zenigraph.csvimport;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.zenigraph.support.WebTest;
@@ -22,6 +23,9 @@ abstract class ImportTest extends WebTest {
             Pattern.compile("<tbody[^>]*>(.*)</tbody>", Pattern.DOTALL);
     private static final Pattern MONTH_INPUT =
             Pattern.compile("name=\"paymentMonth\" value=\"([^\"]*)\"");
+
+    /** 確認画面から履歴を開くリンク。選んだ内容が消えないよう、別のタブで開く */
+    protected static final String HISTORY_LINK = "<a target=\"_blank\" href=\"/imports\">";
 
     protected MockHttpSession session = new MockHttpSession();
 
@@ -63,7 +67,20 @@ abstract class ImportTest extends WebTest {
         return html(get(url).session(session));
     }
 
-    /** 明細の表の行を、タグを除いた文字で返す。 */
+    /** 送った内容が、選んだ支払月の取り込みとして登録され、取り込みの履歴に移ることを確かめる。 */
+    protected void register(ImportRequest request, String paymentMonth) throws Exception {
+        int before = data.imports().size();
+        mockMvc.perform(request.to("/imports").session(session))
+                .andExpect(status().isFound())
+                .andExpect(redirectedUrl("/imports"));
+        assertThat(data.imports())
+                .hasSize(before + 1)
+                .last()
+                .asString()
+                .endsWith("|" + paymentMonth + "-01");
+    }
+
+    /** 表の行を、タグを除いた文字で返す。 */
     protected static List<String> rows(String html) {
         String tableBody =
                 DETAIL_ROW.matcher(html).results().map(body -> body.group(1)).findFirst().get();

@@ -15,7 +15,7 @@ src/
 │   │   ├── <a href="main/java/com/zenigraph/category/README.md">category/</a>                    # カテゴリ、店名とカテゴリの記録
 │   │   ├── <a href="main/java/com/zenigraph/entry/README.md">entry/</a>                       # 明細の登録、編集、削除、一覧、店名の候補
 │   │   ├── <a href="main/java/com/zenigraph/source/README.md">source/</a>                      # 取り込み元の設定、支払日の計算
-│   │   ├── <a href="main/java/com/zenigraph/csvimport/README.md">csvimport/</a>                   # CSVの読み取り、内容の確認、登録（履歴、取り消しは予定）
+│   │   ├── <a href="main/java/com/zenigraph/csvimport/README.md">csvimport/</a>                   # CSVの読み取り、内容の確認、登録、履歴、取り消し
 │   │   └── <a href="main/java/com/zenigraph/home/README.md">home/</a>                        # ホームと集計（今は雛形の画面だけ）
 │   └── <a href="main/resources">resources/</a>
 │       ├── <a href="main/resources/application.properties">application.properties</a>       # アプリの設定
@@ -28,7 +28,7 @@ src/
 │       │   └── vendor/                  # Chart.jsなど、外部のファイル（予定）
 │       └── <a href="main/resources/templates">templates/</a>                   # 画面のHTML（Thymeleaf）
 │           ├── <a href="main/resources/templates/entries">entries/</a>                 # 明細の一覧、登録、編集
-│           ├── <a href="main/resources/templates/imports">imports/</a>                 # CSVを選ぶ画面、取り込む内容の確認
+│           ├── <a href="main/resources/templates/imports">imports/</a>                 # 取り込みの履歴、CSVを選ぶ画面、取り込む内容の確認
 │           ├── <a href="main/resources/templates/sources">sources/</a>                 # 取り込み元の一覧、設定
 │           └── <a href="main/resources/templates/fragments">fragments/</a>               # メニューなど、画面に共通の部品
 └── <a href="test">test/</a>

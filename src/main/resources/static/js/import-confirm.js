@@ -115,12 +115,17 @@ function yearAndMonth() {
     return monthInput.value.split("-").map(Number);
 }
 
+/** 選ばれている支払月が、取り込み済みかを調べる。 */
+function isMonthImported() {
+    return isMonthSelected() && importedMonths.includes(monthInput.value);
+}
+
 /** 支払月を登録に使えない理由を返す。使えれば、空文字を返す。 */
 function monthErrorText() {
     if (!isMonthSelected()) {
         return monthInput.dataset.required;
     }
-    if (importedMonths.includes(monthInput.value)) {
+    if (isMonthImported()) {
         return fillText(monthInput.dataset.imported, ...yearAndMonth());
     }
     return "";
@@ -173,6 +178,7 @@ function showSummary() {
 
     const errorText = monthErrorText();
     showMonthError(errorText);
+    document.getElementById("imported-month-link").hidden = !isMonthImported();
     const isMismatched = registerButton.dataset.mismatched !== undefined;
     registerButton.disabled = isMismatched || errorText !== "" || includedRows.length === 0;
 }
@@ -204,9 +210,6 @@ registerForm.addEventListener("keydown", (event) => {
 
 // --- 画面を開いたとき ---
 
-document.querySelectorAll("[data-needs-script]").forEach((element) => {
-    element.hidden = false;
-});
 rows.forEach(showCategoryChange);
 // 「戻る」で開いたときは、common.js がすべてのボタンを押せる状態に戻すため、今の選択に合わせ直す
 window.addEventListener("pageshow", showSummary);
