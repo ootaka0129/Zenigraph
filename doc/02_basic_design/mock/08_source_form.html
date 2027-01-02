@@ -190,10 +190,10 @@ function showClosing() {
         .map((d) => `${format(d)}の利用は、${format(paymentDate(d))}払い`).join("。") + "。";
 }
 
-const days = Array.from({length: 31}, (_, i) => `<option value="${i + 1}">${i === 30 ? "月末" : `${i + 1}日`}</option>`).join("");
+const days = (last) => Array.from({length: 31}, (_, i) => `<option value="${i + 1}">${i === 30 ? last : `${i + 1}日`}</option>`).join("");
 const blank = (text) => `<option value="">${text}</option>`;
-$("#closing").innerHTML = blank("締め日") + days;
-$("#payday").innerHTML = blank("支払日") + days;
+$("#closing").innerHTML = blank("締め日") + days("月末");
+$("#payday").innerHTML = blank("支払日") + days("末日");
 $("#offset").innerHTML = blank("支払月") + Array.from({length: 13}, (_, i) => `<option value="${i}">${["当月", "翌月"][i] || `${i}か月後`}</option>`).join("");
 $("#closing").value = source?.closing ?? "";
 $("#offset").value = source?.offset ?? "";

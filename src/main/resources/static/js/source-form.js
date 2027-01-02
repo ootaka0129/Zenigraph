@@ -104,7 +104,7 @@ function readCsv() {
     showPreview(csvRows.length === 0 ? previewError.dataset.empty : "");
 }
 
-/** 値が0のバイトがあるかを調べる。UTF-8とShift_JISのCSVには現れず、UTF-16のCSVでは「,」や改行に必ず含まれる。 */
+/** 値が0のバイトがあるかを調べる。UTF-8とShift_JISでは、番号が0の文字にしか使われず、UTF-16のCSVでは「,」や改行に必ず含まれる。 */
 function hasZeroByte(bytes) {
     return new Uint8Array(bytes).includes(0);
 }
@@ -359,6 +359,9 @@ sourceForm.addEventListener("input", (event) => {
         showPreview();
     }
 });
+// 選択中と同じファイルを選び直すと、ブラウザは input を送らず、cancel だけを送る。
+// 同じ名前で保存し直したときに、前の中身や理由が残らないよう、読み込み直す
+csvFile.addEventListener("cancel", loadFile);
 // 「戻る」で開いたときは、ブラウザが後から入力とファイルを復元することがある
 window.addEventListener("pageshow", showAll);
 showClosing();

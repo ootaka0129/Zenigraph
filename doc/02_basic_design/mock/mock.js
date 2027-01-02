@@ -53,9 +53,9 @@ const closingText = (s) => {
     if (!s.closing) {
         return "締め日なし（まだ取り込めません）";
     }
-    const day = (n) => (n === 31 ? "月末" : `${n}日`);
+    const day = (n, last) => (n === 31 ? last : `${n}日`);
     const month = s.offset === 0 ? "当月" : s.offset === 1 ? "翌月" : `${s.offset}か月後の`;
-    return `${day(s.closing)}締め、${month}${day(s.pay)}払い`;
+    return `${day(s.closing, "月末")}締め、${month}${day(s.pay, "末日")}払い`;
 };
 
 /** 2つ以上から1つを選ぶボタン。label は読み上げ用の名前 */
