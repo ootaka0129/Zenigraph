@@ -116,7 +116,7 @@ function showSummary() {
     $("#leftout").textContent = `${leftOut.length}件　${yen(leftOut.reduce((n, r) => n + r.amount, 0))}`;
     $("#left").textContent = ROWS.filter((r) => r.cat === "未分類").length;
     $("#montherror").hidden = !imported && !!month;
-    $("#montherror").textContent = month ? `${ymText(month)}支払い分は取り込み済みです。取り込み直す場合は、先に履歴から取り消してください。` : "支払月を選んでください。";
+    $("#montherror").textContent = month ? `${ymText(month)}支払い分は取り込み済みです。取り込み直す場合は、先に履歴から取り消してください。取り消した後は、この画面を再読み込みしてください。` : "支払月を選んでください。";
     $("#summary").innerHTML = month ? `<b>${ymText(month)}支払い分</b>として、${rows.length}件を登録します。` : "";
     $("#submit").disabled = imported || !month || !matched || !rows.length;
 }
