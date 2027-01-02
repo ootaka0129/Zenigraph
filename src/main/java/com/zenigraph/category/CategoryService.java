@@ -6,17 +6,15 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 /** カテゴリの検索と、店名とカテゴリの組み合わせの記録。ほかのパッケージは、このクラスを通してカテゴリを使う。 */
 @Service
+@RequiredArgsConstructor
 public class CategoryService {
 
     private final CategoryMapper categoryMapper;
-
-    public CategoryService(CategoryMapper categoryMapper) {
-        this.categoryMapper = categoryMapper;
-    }
 
     /** すべてのカテゴリを、区分ごとに表示順で返す。 */
     public Map<EntryType, List<Category>> findAllByType() {

@@ -43,6 +43,8 @@ src/
 - 機能のフォルダには、各ファイルの役割と処理の流れを説明するREADMEがあります。初めて読むときは、ここから始めてください: [common](main/java/com/zenigraph/common/README.md)（共通の処理）、[category](main/java/com/zenigraph/category/README.md)（カテゴリ）、[entry](main/java/com/zenigraph/entry/README.md)（明細）、[source](main/java/com/zenigraph/source/README.md)（取り込み元の設定）、[csvimport](main/java/com/zenigraph/csvimport/README.md)（CSVの取り込み）、[home](main/java/com/zenigraph/home/README.md)（ホーム）
 - 画面の文言は、JavaやHTMLに直接書かず、`messages.properties` にまとめます。
 - ビルドの設定（`pom.xml`）はプロジェクトの直下、データベースの設定は [docker/](../docker/README.md) にあります。
+- コンストラクターと、値を返すだけ、入れるだけのgetterとsetterは、コードに書かず、Lombokがビルドのときに作ります。クラスに付けた `@RequiredArgsConstructor`、`@Getter`、`@Setter` が目印です。手で書いてあるものには、特別な処理があります。
+- 使わないと決めたLombokの機能を使うと、ビルドが失敗します。設定は、プロジェクトの直下の [lombok.config](../lombok.config) にあります。書き方の決まりは、[共通の決まり](../doc/03_detailed_design/01_common.md)の2章にあります。
 
 ## 必要なもの
 

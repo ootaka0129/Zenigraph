@@ -1,5 +1,6 @@
 package com.zenigraph.common;
 
+import lombok.RequiredArgsConstructor;
 import org.springframework.boot.test.context.TestComponent;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Controller;
@@ -11,13 +12,10 @@ import org.springframework.web.bind.annotation.ResponseBody;
 /** エラーを起こすための、テスト専用のController。ログの文字コードによらず探せるよう、値は英数字にする。 */
 @TestComponent
 @Controller
+@RequiredArgsConstructor
 public class FailingController {
 
     private final JdbcClient jdbc;
-
-    public FailingController(JdbcClient jdbc) {
-        this.jdbc = jdbc;
-    }
 
     @GetMapping("/test/exception")
     public String exception() {

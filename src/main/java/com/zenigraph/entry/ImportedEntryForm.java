@@ -3,12 +3,16 @@ package com.zenigraph.entry;
 import com.zenigraph.common.InputText;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import lombok.Getter;
+import lombok.Setter;
 
 /**
  * CSVの明細の入力内容。
  *
  * <p>変更できるカテゴリと備考だけを持つ。{@link EntryForm} と分けているのは、金額などが送られても受け取らず、変更されないようにするため。
  */
+@Getter
+@Setter
 public class ImportedEntryForm {
 
     @NotNull(message = "{entry.categoryId.required}")
@@ -23,18 +27,6 @@ public class ImportedEntryForm {
         form.setCategoryId(entry.categoryId());
         form.setNote(entry.note());
         return form;
-    }
-
-    public Long getCategoryId() {
-        return categoryId;
-    }
-
-    public void setCategoryId(Long categoryId) {
-        this.categoryId = categoryId;
-    }
-
-    public String getNote() {
-        return note;
     }
 
     /** 改行をそろえ、前後の空白を除いて保持する。空なら、備考なし（null）とする。 */

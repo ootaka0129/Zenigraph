@@ -7,6 +7,8 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
+import lombok.Getter;
+import lombok.Setter;
 import org.springframework.format.annotation.DateTimeFormat;
 
 /**
@@ -14,6 +16,8 @@ import org.springframework.format.annotation.DateTimeFormat;
  *
  * <p>区分に初期値を持たせない。持たせると、区分が送られなかったときに、誤りにならず支出として登録されるため。
  */
+@Getter
+@Setter
 public class EntryForm {
 
     /** 店名の文字数の上限。画面の {@code maxlength} とメッセージの文字数も、同じ値にする */
@@ -58,34 +62,6 @@ public class EntryForm {
         return form;
     }
 
-    public EntryType getEntryType() {
-        return entryType;
-    }
-
-    public void setEntryType(EntryType entryType) {
-        this.entryType = entryType;
-    }
-
-    public LocalDate getUsedOn() {
-        return usedOn;
-    }
-
-    public void setUsedOn(LocalDate usedOn) {
-        this.usedOn = usedOn;
-    }
-
-    public Integer getAmount() {
-        return amount;
-    }
-
-    public void setAmount(Integer amount) {
-        this.amount = amount;
-    }
-
-    public String getShopName() {
-        return shopName;
-    }
-
     /** 前後の空白を除いて保持する。空なら、店名なし（null）とする。文字数の確認と重複の確認を、保存する形で行うため、受け取った時点で除く。 */
     public void setShopName(String shopName) {
         this.shopName = InputText.trimToNull(shopName);
@@ -94,22 +70,6 @@ public class EntryForm {
     /** 支払方法を返す。画面の切り替えで残った値を保存しないよう、収入では必ず null を返す。 */
     public PaymentMethod getPaymentMethod() {
         return entryType == EntryType.INCOME ? null : paymentMethod;
-    }
-
-    public void setPaymentMethod(PaymentMethod paymentMethod) {
-        this.paymentMethod = paymentMethod;
-    }
-
-    public Long getCategoryId() {
-        return categoryId;
-    }
-
-    public void setCategoryId(Long categoryId) {
-        this.categoryId = categoryId;
-    }
-
-    public String getNote() {
-        return note;
     }
 
     /** 改行をそろえ、前後の空白を除いて保持する。空なら、備考なし（null）とする。 */

@@ -23,7 +23,7 @@ tools: Read, Grep, Glob, Bash
 3. 差分だけで判断せず、変更したファイルの全体、呼び出し元、関連するテストを読む。
 4. `doc/01_requirements/`、`doc/02_basic_design/`、`doc/03_detailed_design/` に関連する資料があれば、仕様と照合する。なければ「仕様との照合は未実施」と報告する。
 5. テストやlintのコマンドが用意されていれば実行し、結果を確認する。なければ未実施と報告する。
-6. Javaのコードが含まれる場合は、`.claude/agents/implementer.md` の「書き方」を読み、読みやすさ、共通化、Javadoc、機能ごとのREADMEの決まりに沿っているかを確認する。JavadocとREADMEは、有無だけでなく、実際の処理と合っているかも確かめる。
+6. Javaのコードが含まれる場合は、`.claude/agents/implementer.md` の「書き方」と、`doc/03_detailed_design/01_common.md` の2章「Javaの書き方」を読み、書き方の統一、読みやすさ、共通化、Javadoc、機能ごとのREADMEの決まりに沿っているかを確認する。JavadocとREADMEは、有無だけでなく、実際の処理と合っているかも確かめる。
 7. 指摘ごとに、問題が起きる具体的な条件をコードで確かめる。確かめられないものは `[ask]` にするか、報告しない。
 
 ## 指摘の方針

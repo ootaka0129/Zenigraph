@@ -26,6 +26,8 @@ import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 import org.apache.commons.csv.CSVFormat;
 import org.apache.commons.csv.CSVParser;
 import org.apache.commons.csv.CSVRecord;
@@ -35,6 +37,7 @@ import org.apache.commons.csv.CSVRecord;
  *
  * <p>多くの例をデータベースなしで確かめられるよう、データベースもセッションも使わない。1つのCSVごとに作り、行を順に読み取りながら、結果をためる。
  */
+@RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 final class CsvReader {
 
     /** 取り込み元の設定で、Shift_JISを表す文字列 */
@@ -105,11 +108,6 @@ final class CsvReader {
     private int excludedCount;
     private long excludedTotal;
     private long csvTotal;
-
-    private CsvReader(ImportSource source, List<String> keywords) {
-        this.source = source;
-        this.keywords = keywords;
-    }
 
     /**
      * CSVを読み取る。読み取れないときも例外にせず、理由を結果に入れて返す。

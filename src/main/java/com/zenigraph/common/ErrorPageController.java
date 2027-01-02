@@ -4,6 +4,7 @@ import jakarta.servlet.RequestDispatcher;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.Locale;
 import java.util.Set;
+import lombok.RequiredArgsConstructor;
 import org.springframework.boot.webmvc.error.ErrorController;
 import org.springframework.context.MessageSource;
 import org.springframework.http.HttpStatus;
@@ -15,6 +16,7 @@ import org.springframework.web.servlet.ModelAndView;
 
 /** エラーの応答を作る。データベースにつながらないときにも表示するため、データベースは使わない。 */
 @Controller
+@RequiredArgsConstructor
 public class ErrorPageController implements ErrorController {
 
     /** 専用の文言を用意した状態コード。ほかは、400番台なら400、それ以外は500の文言を使う */
@@ -24,10 +26,6 @@ public class ErrorPageController implements ErrorController {
     private static final String NO_DETAIL_PAGE = "about:blank";
 
     private final MessageSource messageSource;
-
-    public ErrorPageController(MessageSource messageSource) {
-        this.messageSource = messageSource;
-    }
 
     /** JSONのエラー。APIの設計で決めた4項目だけを返す。 */
     public record Problem(String type, String title, int status, String detail) {}

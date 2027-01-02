@@ -10,6 +10,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -18,29 +19,22 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.InitBinder;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 /** 明細の一覧、登録、編集、削除の画面。表示する画面と、送信した後の移動先を決める。 */
 @Controller
+@RequestMapping(EntryController.LIST_URL)
+@RequiredArgsConstructor
 public class EntryController {
 
     /** 一覧のURL。登録の送り先も同じ */
     static final String LIST_URL = "/entries";
 
-    /** 1件の明細のURL */
-    private static final String ENTRY_URL = LIST_URL + PageUrl.ID;
-
     private final EntryService entryService;
     private final CategoryService categoryService;
     private final Clock clock;
-
-    public EntryController(
-            EntryService entryService, CategoryService categoryService, Clock clock) {
-        this.entryService = entryService;
-        this.categoryService = categoryService;
-        this.clock = clock;
-    }
 
     /** 収入では、送られた支払方法を受け取らない。変換できない値でも誤りにしないよう、変換の前に除く。 */
     @InitBinder("entryForm")
@@ -56,7 +50,7 @@ public class EntryController {
      * @param month null なら今月とする
      * @param categoryId null なら、すべてのカテゴリとする。存在しなければ404にする
      */
-    @GetMapping(LIST_URL)
+    @GetMapping
     public String list(
             @RequestParam(required = false) YearMonth month,
             @RequestParam(defaultValue = "PAID") Basis basis,
@@ -75,7 +69,7 @@ public class EntryController {
     }
 
     /** 手入力の画面を、支出と今日の日付を入れた状態で表示する。{@link EntryForm} は区分の初期値を持たないため、ここで入れる。 */
-    @GetMapping(LIST_URL + "/new")
+    @GetMapping("/new")
     public String newEntry(Model model) {
         EntryForm form = new EntryForm();
         form.setEntryType(EntryType.EXPENSE);
@@ -85,7 +79,7 @@ public class EntryController {
     }
 
     /** 手入力の明細を登録し、利用日の月の一覧に移動する。誤りか同じ明細があれば、登録せずに入力の画面を表示し直す。 */
-    @PostMapping(LIST_URL)
+    @PostMapping
     public String create(
             @Valid EntryForm form,
             BindingResult result,
@@ -101,7 +95,7 @@ public class EntryController {
     }
 
     /** 編集の画面を表示する。手入力とCSVの明細では変更できる項目が違うため、別の画面を使う。明細がなければ404にする。 */
-    @GetMapping(ENTRY_URL + "/edit")
+    @GetMapping(PageUrl.ID + "/edit")
     public String edit(@PathVariable long id, ListFilter filter, Model model) {
         Entry entry = entryService.get(id);
         if (entry.isManual()) {
@@ -117,7 +111,7 @@ public class EntryController {
      *
      * <p>対象がないときに、入力の誤りではなく404を返すため、入力の確認より先に明細を調べる。
      */
-    @PostMapping(ENTRY_URL)
+    @PostMapping(PageUrl.ID)
     public String updateManual(
             @PathVariable long id,
             @Valid EntryForm form,
@@ -140,7 +134,7 @@ public class EntryController {
      *
      * <p>対象がないときに、入力の誤りではなく404を返すため、入力の確認より先に明細を調べる。
      */
-    @PostMapping(ENTRY_URL + "/imported")
+    @PostMapping(PageUrl.ID + "/imported")
     public String updateImported(
             @PathVariable long id,
             @Valid ImportedEntryForm form,
@@ -159,7 +153,7 @@ public class EntryController {
     }
 
     /** 手入力の明細を削除し、元の一覧に移動する。手入力の有効な明細がなければ404にする。 */
-    @PostMapping(ENTRY_URL + "/delete")
+    @PostMapping(PageUrl.ID + "/delete")
     public String delete(
             @PathVariable long id, ListFilter filter, RedirectAttributes redirectAttributes) {
         Entry entry = entryService.deleteManual(id);

@@ -61,6 +61,7 @@ Java 21とDocker Desktopを使います。VS Codeでこのフォルダを開き�
 ├── <a href=".mcp.json">.mcp.json</a>       # Claude Code からテスト用のデータベースを見るための設定
 ├── <a href=".env.example">.env.example</a>    # データベースのパスワードの設定例
 ├── <a href="pom.xml">pom.xml</a>         # ビルドの設定とライブラリ
+├── <a href="lombok.config">lombok.config</a>   # Lombok（決まった形のコードの自動作成）の設定
 └── mvnw、mvnw.cmd  # ビルド用のコマンド（Maven Wrapper）
 </pre>
 

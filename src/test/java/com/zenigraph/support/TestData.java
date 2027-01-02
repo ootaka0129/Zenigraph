@@ -2,18 +2,16 @@ package com.zenigraph.support;
 
 import java.time.LocalDate;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
 import org.springframework.boot.test.context.TestComponent;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 /** テスト用のデータベースの片付けと、架空の明細と取り込み元の用意。 */
 @TestComponent
+@RequiredArgsConstructor
 public class TestData {
 
     private final JdbcClient jdbc;
-
-    public TestData(JdbcClient jdbc) {
-        this.jdbc = jdbc;
-    }
 
     /** 初期カテゴリ以外を空にする。家計のデータを消さないよう、接続先を必ず確かめる。 */
     public void clean() {
