@@ -74,6 +74,7 @@ ORDER BY
 ```
 
 - `canceled_at IS NULL` は、`WHERE` ではなく `ON` に書く。`WHERE` に書くと、取り込みをすべて取り消した取り込み元が表示されなくなるため
+- `latest_month` は、Mapperでは `LocalDate` で受け取る。`YearMonth` では受け取れないため（[CSVの取り込み](04_csv_import.md)の5章「支払月の型」）
 - `latest_month` がNULLなら「まだ取り込んでいません」、あれば「2030年5月支払い分まで」と表示する
 
 ## 3. 集計（A-02〜A-04）

@@ -1,5 +1,6 @@
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
+import java.io.File;
 import java.io.FileDescriptor;
 import java.io.FileOutputStream;
 import java.io.IOException;
@@ -13,7 +14,6 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -697,16 +697,48 @@ public class ExportExcel {
                 Thread.currentThread().interrupt();
                 throw new IOException("撮影が中断された", e);
             } finally {
-                process.destroy();
+                // 時間切れのときに、ブラウザが起動した別の処理も残さない
+                process.descendants().forEach(ProcessHandle::destroyForcibly);
+                process.destroyForcibly();
             }
             return Files.readString(output);
         }
 
-        /** 一時的なフォルダを消す。ブラウザが使っていて消せないファイルは、OSの片付けに任せる */
+        /**
+         * 一時的なフォルダを消す。撮影が終わっても、ブラウザの残りの処理がファイルを使っていることがあるため、少し待って繰り返す。
+         *
+         * <p>消せなくても例外にしない。撮影した画像を捨てたり、ほかの資料の出力を止めたりしないため。
+         */
         @Override
-        public void close() throws IOException {
-            try (Stream<Path> files = Files.walk(work)) {
-                files.sorted(Comparator.reverseOrder()).forEach(path -> path.toFile().delete());
+        public void close() {
+            for (int i = 0; i < 10; i++) {
+                if (delete(work)) {
+                    return;
+                }
+                try {
+                    Thread.sleep(300);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    break;
+                }
+            }
+            System.err.println("一時フォルダが残りました。手で消してかまいません: " + work);
+        }
+
+        /** 中身ごと消す。途中でほかの処理がファイルを消しても、止まらずに続ける */
+        private static boolean delete(Path path) {
+            // リンクの先は、このフォルダの外のことがあるため、たどらない
+            File[] children = Files.isSymbolicLink(path) ? null : path.toFile().listFiles();
+            if (children != null) {
+                for (File child : children) {
+                    delete(child.toPath());
+                }
+            }
+            try {
+                Files.deleteIfExists(path);
+                return true;
+            } catch (IOException e) {
+                return false;
             }
         }
     }
