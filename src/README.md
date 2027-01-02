@@ -42,17 +42,26 @@ src/
 - 1つの機能は、Javaのパッケージ、`mapper/`、`templates/` に分かれます。例えば明細の一覧は、`entry/` が処理、`mapper/` がSQL、`templates/entries/` が画面です。
 - 機能のフォルダには、各ファイルの役割と処理の流れを説明するREADMEがあります。初めて読むときは、ここから始めてください: [common](main/java/com/zenigraph/common/README.md)（共通の処理）、[category](main/java/com/zenigraph/category/README.md)（カテゴリ）、[entry](main/java/com/zenigraph/entry/README.md)（明細）、[source](main/java/com/zenigraph/source/README.md)（取り込み元の設定）、[csvimport](main/java/com/zenigraph/csvimport/README.md)（CSVの取り込み）、[home](main/java/com/zenigraph/home/README.md)（ホームと集計）
 - 画面の文言は、JavaやHTMLに直接書かず、`messages.properties` にまとめます。
-- ビルドの設定（`pom.xml`）はプロジェクトの直下、データベースの設定は [docker/](../docker/README.md) にあります。
+- ビルドの設定（`pom.xml`）はプロジェクトの直下、データベースと、アプリをDockerで動かす設定は [docker/](../docker/README.md) にあります。
 - コンストラクターと、値を返すだけ、入れるだけのgetterとsetterは、コードに書かず、Lombokがビルドのときに作ります。クラスに付けた `@RequiredArgsConstructor`、`@Getter`、`@Setter` が目印です。手で書いてあるものには、特別な処理があります。
 - 使ってよいと決めたもののほかのLombokの機能を使うと、ビルドかテストが失敗します。設定は、プロジェクトの直下の [lombok.config](../lombok.config) にあります。書き方の決まりは、[共通の決まり](../doc/03_detailed_design/01_common.md)の2章にあります。
+
+## 起動方法の選び方
+
+| 方法 | 向いている場面 | 必要なもの |
+|---|---|---|
+| [VS Codeで動かす](#vs-codeで動かす) | コードを変更して試す、デバッグする | Java 21、Docker Desktop、VS Code |
+| [Dockerだけで動かす](#dockerだけで動かす) | ふだん家計簿として使う | Docker Desktop |
+
+どちらも同じ家計のデータベースを使うため、片方で登録したデータは、もう片方でも見えます。ポート8080も同じなので、同時には動かせません。切り替えるときは、動いているほうを先に止めてください。
 
 ## 必要なもの
 
 初めて準備するときは、[環境構築ガイド](../doc/07_manuals/03_setup_guide.md)の手順で進めてください。
 
-- Java 21
 - Docker Desktop（起動しておく）
-- VS Code（開いたときに表示される、おすすめの拡張機能を入れる）
+- Java 21（Dockerだけで動かすときは不要）
+- VS Code（開いたときに表示される、おすすめの拡張機能を入れる。Dockerだけで動かすときは不要）
 
 ## VS Codeで動かす
 
@@ -65,6 +74,30 @@ src/
 起動したら、ブラウザで <http://localhost:8080> を開きます。データベースの起動と、初回の `.env` の作成は自動で行われます。アプリは、実行中のターミナルで `Ctrl + C` を押すと止まります。
 
 用意しているタスク: アプリを起動、DBを起動、DBを停止、テストとビルド、書式を直す、テスト用DBを起動、テスト用DBを停止、.envを準備
+
+タスク「DBを停止」は、データベースと一緒に、Dockerで起動したアプリも止めます。データは残ります。
+
+## Dockerだけで動かす
+
+アプリもDockerの中で動かします。プロジェクトの直下で、PowerShellから実行します。`.env` がまだなければ、先に[コマンドで動かす](#コマンドで動かす)の「初回だけ」を行ってください。
+
+```powershell
+# 起動。終わったら http://localhost:8080 を開く
+docker compose --env-file .env -f docker/compose.yaml --profile app up -d --build --wait
+
+# 停止（データは残る）
+docker compose --env-file .env -f docker/compose.yaml --profile app down
+
+# ログを見る（Ctrl + C で終わる。アプリは止まらない）
+docker compose --env-file .env -f docker/compose.yaml --profile app logs -f app
+```
+
+- **初回**は、ライブラリなどの取得に数分かかります。2回目からは、前に作ったものを使うため、すぐ終わります。
+- **新しい版にする**ときは、`develop` で `git pull` を行い、起動と同じコマンドを実行します。先に止める必要はありません。作りかけのブランチでは実行しないでください。テーブルの変更が、家計のデータベースに適用されてしまいます。
+- **起動に失敗した**ときは、上のコマンドでログを見て、[環境構築ガイド](../doc/07_manuals/03_setup_guide.md)の§9「困ったとき」を参照してください。
+- **停止**のときも `--profile app` を付けます。付けないと、データベースだけが止まり、アプリが残ります。
+- PCを再起動した後は、自動では動きません。もう一度、起動のコマンドを実行します。
+- 画面は、起動したPCからだけ開けます。
 
 ## コマンドで動かす
 

@@ -1,0 +1,15 @@
+# すべてを除いてから、アプリのビルドに使うものだけを渡す
+# .env や work/ の明細などが、書き漏れでイメージに入るのを防ぐため
+*
+!pom.xml
+!lombok.config
+!mvnw
+!.mvn
+!src/main
+
+# src/main に間違えて置いても渡さない
+**/.env*
+**/*.[cC][sS][vV]
+**/*.[tT][sS][vV]
+**/*.[xX][lL][sS]*
+**/*.[pP][dD][fF]

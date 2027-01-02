@@ -30,7 +30,7 @@
 
 ## 動かし方
 
-Java 21とDocker Desktopを使います。VS Codeでこのフォルダを開き、`Ctrl + Shift + B` を押すと起動します。起動したら <http://localhost:8080> を開きます。
+Java 21とDocker Desktopを使います。VS Codeでこのフォルダを開き、`Ctrl + Shift + B` を押すと起動します。起動したら <http://localhost:8080> を開きます。VS CodeやJavaを使わずに、[Dockerだけで起動する](src/README.md)こともできます。
 
 家計簿として、いつ何をすればいいかは、[家計簿の運用ガイド](doc/07_manuals/04_operation_guide.md)をご覧ください。新しいPCで準備する手順は、[環境構築ガイド](doc/07_manuals/03_setup_guide.md)をご覧ください。コマンドでの起動やテストの方法は、[ソースコードの説明](src/README.md)をご覧ください。
 
@@ -52,13 +52,14 @@ Java 21とDocker Desktopを使います。VS Codeでこのフォルダを開き�
 <pre>
 ├── <a href="doc/README.md">doc/</a>            # 要件定義、設計、作業ログなどのドキュメント
 ├── <a href="src/README.md">src/</a>            # ソースコードと自動テスト
-├── <a href="docker/README.md">docker/</a>         # データベースの設定（家計用とテスト用）
+├── <a href="docker/README.md">docker/</a>         # データベースの設定（家計用とテスト用）と、アプリをDockerで動かす設定
 ├── <a href="work/README.md">work/</a>           # Git管理しないファイルの置き場（README.md以外は含まれない）
 ├── <a href=".claude/README.md">.claude/</a>        # Claude Code の設定、エージェント、スキル
 ├── <a href=".github">.github/</a>        # IssueとPRのテンプレート、CI
 ├── .vscode/        # VS Code の設定（起動やテストのタスク）
 ├── <a href="CLAUDE.md">CLAUDE.md</a>       # Claude Code への作業ルール
 ├── <a href=".mcp.json">.mcp.json</a>       # Claude Code からテスト用のデータベースを見るための設定
+├── <a href=".dockerignore">.dockerignore</a>   # アプリのイメージを作るときに、Dockerへ渡すファイルの指定
 ├── <a href=".env.example">.env.example</a>    # データベースのパスワードの設定例
 ├── <a href="pom.xml">pom.xml</a>         # ビルドの設定とライブラリ
 ├── <a href="lombok.config">lombok.config</a>   # Lombok（決まった形のコードの自動作成）の設定

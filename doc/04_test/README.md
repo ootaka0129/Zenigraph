@@ -13,3 +13,4 @@
 | [03_import_sources.md](03_import_sources.md) | 取り込み元の設定の確認項目 |
 | [04_csv_import.md](04_csv_import.md) | CSVの取り込みの確認項目 |
 | [05_summary.md](05_summary.md) | ホームと集計の確認項目 |
+| [06_docker.md](06_docker.md) | Dockerでの起動の確認項目 |

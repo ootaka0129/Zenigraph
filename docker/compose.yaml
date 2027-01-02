@@ -1,4 +1,5 @@
-# 家計のデータを保存するデータベース
+# 家計のデータを保存するデータベースと、アプリ
+# アプリは「--profile app」を付けたときだけ動く
 # 「down -v」を実行するとデータが消えるため注意する
 name: zenigraph
 
@@ -18,6 +19,31 @@ services:
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U zenigraph -d zenigraph -h 127.0.0.1"]
       interval: 2s
+      timeout: 3s
+      retries: 30
+
+  app:
+    profiles: ["app"]
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    environment:
+      # コンテナの中で 127.0.0.1 だけで待ち受けると、PCから接続できない。公開先は、下の ports で自分のPCだけに限る
+      SERVER_ADDRESS: 0.0.0.0
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/zenigraph
+      DB_PASSWORD: ${DB_PASSWORD:?.env に DB_PASSWORD を設定してください}
+      # ログの時刻を日本時間にする
+      TZ: Asia/Tokyo
+    # 「127.0.0.1:」を消すと、同じネットワークのほかの機器からも家計簿を開けてしまう
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      # 家計のデータを使わない、軽いファイルで調べる
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:8080/css/style.css"]
+      interval: 5s
       timeout: 3s
       retries: 30
 
