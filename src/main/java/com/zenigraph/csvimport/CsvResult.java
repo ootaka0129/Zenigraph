@@ -99,7 +99,7 @@ public record CsvResult(
         DATE_OUT_OF_RANGE,
         SHOP_NAME_TOO_LONG,
         AMOUNT_MISSING,
-        /** 金額に、読み取れる形（例: {@code -¥1,000円}）ではない */
+        /** 金額が、読み取れる形（例: {@code -¥1,000円}）ではない */
         AMOUNT_UNREADABLE,
         AMOUNT_TOO_LARGE
     }
