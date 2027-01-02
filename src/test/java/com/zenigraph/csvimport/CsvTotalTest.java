@@ -13,6 +13,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /** 除外条件と、合計の行の読み取り。合計が一致するかの判定と表示は、確認画面のテスト（ImportConfirmTest）で確かめる。 */
 class CsvTotalTest {
@@ -114,17 +115,15 @@ class CsvTotalTest {
         assertThat(result.csvTotal()).isEqualTo(123_456_789_012_345_678L);
     }
 
-    // T-I36
-    @Test
-    void 合計の行と除外した行の金額が20桁なら_誤りにする() {
+    // T-I36。19桁は、long に入る値と入らない値があるため、どちらも誤りにする
+    @ParameterizedTest
+    @ValueSource(strings = {"1000000000000000000", "9999999999999999999", "12345678901234567890"})
+    void 合計の行と除外した行の金額が18桁を超えたら_誤りにする(String digits) {
         CsvResult result =
                 CsvSetting.detailsOnly()
                         .withTotalRow()
                         .keywords("チャージ")
-                        .read(
-                                "2030/4/1,見本書店,1000",
-                                "2030/4/2,チャージ,12345678901234567890",
-                                "合計,,-12345678901234567890");
+                        .read("2030/4/1,見本書店,1000", "2030/4/2,チャージ," + digits, "合計,,-" + digits);
 
         assertThat(result.unreadableRows())
                 .containsExactly(

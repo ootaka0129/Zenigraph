@@ -48,7 +48,7 @@
 | [ImportReviewTest.java](../../../../../test/java/com/zenigraph/csvimport/ImportReviewTest.java) | 支払月の初期値の決め方を確かめる |
 | [ImportNewTest.java](../../../../../test/java/com/zenigraph/csvimport/ImportNewTest.java) | CSVを選ぶ画面と、取り込めない理由の表示を確かめる |
 | [ImportConfirmTest.java](../../../../../test/java/com/zenigraph/csvimport/ImportConfirmTest.java) | 確認画面の内容、重なり、確認番号、やり直しを確かめる |
-| [ImportServerTest.java](../../../../../test/java/com/zenigraph/csvimport/ImportServerTest.java) | 実際のサーバーを動かし、ファイルの大きさ、一時ファイル、ログ、時間切れを確かめる |
+| [ImportServerTest.java](../../../../../test/java/com/zenigraph/csvimport/ImportServerTest.java) | 実際のサーバーを動かし、ファイルの大きさ、壊れた形式の送信、一時ファイル、ログ、時間切れを確かめる |
 | [CsvSetting.java](../../../../../test/java/com/zenigraph/csvimport/CsvSetting.java) | テストではなく、`CsvReader` のテストが使う補助。読み取り方の設定を用意する |
 | [ImportTest.java](../../../../../test/java/com/zenigraph/csvimport/ImportTest.java) | テストではなく、画面のテストの土台。架空のCSVを送り、確認画面を開く |
 
