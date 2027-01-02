@@ -18,7 +18,7 @@ Claudeへの作業ルールは [CLAUDE.md](../CLAUDE.md) に書きます。ブ�
 
 - `git push` の前に確認を求める
 - PRのマージ（`gh pr merge`）を禁止する。マージは必ず人が行う
-- データベースの中身を消すコマンド（`docker compose down -v`、`docker volume rm`、`docker volume prune`、`docker system prune`）を禁止する。家計のデータにはバックアップがなく、消すと戻せないため。別の書き方までは防げないので、[CLAUDE.md](../CLAUDE.md) の決まりも守る
+- データベースの中身を消すおそれのあるコマンド（`docker compose down -v`、`docker volume rm`、`docker volume prune`、`docker system prune`）を禁止する。家計のデータにはバックアップがなく、消すと戻せないため。別の書き方までは防げないので、[CLAUDE.md](../CLAUDE.md) の決まりも守る
 - すべての階層で、`.env`、`.env.local`、`.env.*.local` と、環境別の `.env.development`、`.env.test`、`.env.staging`、`.env.production` の読み取りを禁止する（`.env.example` は読み取り可）
 
 ## データベースを見る（MCP）

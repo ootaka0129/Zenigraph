@@ -88,6 +88,11 @@
                         <spring.datasource.username>zenigraph_test</spring.datasource.username>
                         <spring.datasource.password>zenigraph_test</spring.datasource.password>
                     </systemPropertyVariables>
+                    <!-- 上の設定より優先される環境変数は、テストに渡さない -->
+                    <excludedEnvironmentVariables>
+                        <excludedEnvironmentVariable>SPRING_APPLICATION_JSON</excludedEnvironmentVariable>
+                        <excludedEnvironmentVariable>SPRING_DATASOURCE_HIKARI_JDBC_URL</excludedEnvironmentVariable>
+                    </excludedEnvironmentVariables>
                 </configuration>
             </plugin>
             <plugin>
