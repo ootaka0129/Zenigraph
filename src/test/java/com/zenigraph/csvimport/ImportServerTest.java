@@ -19,6 +19,8 @@ import org.apache.catalina.Session;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
@@ -79,6 +81,26 @@ class ImportServerTest {
 
             assertThat(watcher.poll(1, TimeUnit.SECONDS)).isNull();
         }
+    }
+
+    // T-I05。本文は、終わりの区切りがないもの、ヘッダーの途中で切れたもの、正しいものの順
+    @ParameterizedTest
+    @CsvSource({
+        "; boundary=x, '--x|Content-Disposition: form-data; name=\"sourceId\"||1'",
+        "; boundary=x, '--x|Content-Disposition: form-data; na'",
+        "'', '--x|Content-Disposition: form-data; name=\"sourceId\"||1|--x--|'",
+    })
+    void 送る形式が壊れていれば_400にする(String boundary, String body, CapturedOutput output)
+            throws IOException {
+        String response =
+                RawHttp.post(
+                        port,
+                        "/imports/confirm",
+                        "multipart/form-data" + boundary,
+                        body.replace("|", "\r\n"));
+
+        assertThat(response).startsWith("HTTP/1.1 400").contains("表示できませんでした</h1>");
+        assertThat(output).contains("400 POST /imports/confirm ").doesNotContain("500 POST");
     }
 
     // T-I23

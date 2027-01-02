@@ -3,13 +3,16 @@ package com.zenigraph.csvimport;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
+import java.util.List;
 import java.util.regex.Pattern;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.test.web.servlet.request.AbstractMockHttpServletRequestBuilder;
 
 /** CSVを選ぶ画面と、取り込めないときの理由の表示。 */
 class ImportNewTest extends ImportTest {
@@ -83,6 +86,35 @@ class ImportNewTest extends ImportTest {
 
         assertOnlyError(html, "file", "CSVファイルを選んでください。");
         assertThat(html).containsPattern("<option value=\"" + sourceId + "\"[^>]* selected");
+    }
+
+    // T-I05。MockMvcでは、filename のない file と、urlencoded の file は、どちらも同じ文字の項目として届く
+    @ParameterizedTest
+    @ValueSource(strings = {"", "利用日,金額,店名"})
+    void ファイルが文字として届いても_選ぶように知らせ_内部の情報を出さない(String text) throws Exception {
+        String sourceId = String.valueOf(data.importableSource("カードA"));
+
+        for (AbstractMockHttpServletRequestBuilder<?> request :
+                List.of(multipart("/imports/confirm"), post("/imports/confirm"))) {
+            String html = html(request.param("sourceId", sourceId).param("file", text));
+
+            assertOnlyError(html, "file", "CSVファイルを選んでください。");
+            assertThat(html).doesNotContain("Failed to convert", "MultipartFile");
+        }
+    }
+
+    // T-I05
+    @Test
+    void 取り込み元がファイルとして届いても_選ぶように知らせる() throws Exception {
+        data.importableSource("カードA");
+
+        String html =
+                html(
+                        multipart("/imports/confirm")
+                                .file("sourceId", "1".getBytes())
+                                .file("file", VALID_LINE.getBytes()));
+
+        assertOnlyError(html, "sourceId", "取り込み元を選んでください。");
     }
 
     @Test

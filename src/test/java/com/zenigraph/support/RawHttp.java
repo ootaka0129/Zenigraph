@@ -56,6 +56,13 @@ public final class RawHttp {
         return send(port, "POST " + url, body, "Host: localhost:" + port);
     }
 
+    /** 自分のPCの名前で、{@code Content-Type} と本文を、文字列のまま送る。壊れた形式を送るために使う。 */
+    public static String post(int port, String url, String contentType, String body)
+            throws IOException {
+        byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
+        return send(port, "POST " + url, contentType, bytes, "Host: localhost:" + port);
+    }
+
     /**
      * 自分のPCの名前で、ファイルを1つ選んだフォーム（{@code multipart/form-data}）を送る。
      *
